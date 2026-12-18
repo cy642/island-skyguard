@@ -1,0 +1,212 @@
+#commandPanel[hidden] { display: none !important; }
+#commandPanel {
+  --cmd-ink: #e9f3ef;
+  --cmd-muted: #a1b8be;
+  --cmd-line: rgba(152, 207, 211, .2);
+  --cmd-cyan: #9ce8d9;
+  --cmd-amber: #ffac65;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(135deg, rgba(8,24,33,.96), rgba(5,15,23,.97));
+  color: var(--cmd-ink);
+  font: 500 16px/1.4 "Bahnschrift", "Microsoft YaHei", sans-serif;
+  text-align: left;
+  color-scheme: dark;
+}
+#commandPanel *, #commandPanel *::before, #commandPanel *::after { box-sizing: border-box; }
+#commandPanel [hidden] { display: none !important; }
+#commandPanel .cmd-tabs { display: flex; border-bottom: 1px solid var(--cmd-line); margin: 0 0 9px; }
+#commandPanel .cmd-tabs button { background: transparent; color: var(--cmd-muted); border: 0; padding: 4px 9px 7px; font-size: 14px; }
+#commandPanel .cmd-tabs button[aria-pressed=true] { box-shadow: inset 0 -2px var(--cmd-cyan); color: var(--cmd-cyan); font-weight: 700; }
+#commandPanel .cmd-transfer { display: grid; gap: 8px; }
+#commandPanel .cmd-transfer label { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 12px; font-size: 13px; color: var(--cmd-muted); }
+#commandPanel .cmd-transfer select { width: 100%; font: inherit; padding: 7px 6px; color: var(--cmd-ink); background: #18323d; border: 1px solid #4a646c; border-radius: 2px; }
+#commandPanel .cmd-transfer select:disabled { opacity: .65; }
+#commandPanel .cmd-transfer button { padding: 8px; border: 1px solid #89b7ac; background: #214642; color: #b5f0d9; text-align: center; font-size: 14px; font-weight: 700; }
+#commandPanel .cmd-transfer button:disabled { background: #26383d; border-color: #465963; color: #9aaeb2; cursor: default; }
+#commandPanel .cmd-transfer small { font-size: 12px; color: var(--cmd-muted); }
+#commandPanel .cmd-mission-info, #commandPanel .cmd-march { border-top: 1px solid var(--cmd-line); padding: 5px 12px; font-size: 13px; }
+#commandPanel .cmd-mission-info { color: #a9d9f7; }
+#commandPanel .cmd-march { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; max-height: 67px; overflow: auto; color: #b9cfc6; }
+#commandPanel .cmd-march strong { color: var(--cmd-cyan); }
+#commandPanel .cmd-key-ship { background: #a2dafa; clip-path: polygon(50% 0,100% 38%,100% 100%,0 100%,0 38%); }
+#commandPanel h2, #commandPanel h3 { color: var(--cmd-ink); margin: 0; border: 0; }
+#commandPanel button {
+  font: inherit; color: inherit; cursor: pointer; margin: 0; border-radius: 2px;
+  text-align: left; touch-action: manipulation;
+}
+#commandPanel button:focus-visible { outline: 2px solid #ffe2a6; outline-offset: 3px; z-index: 3; }
+#commandPanel .cmd-shell {
+  margin: auto; padding: clamp(18px, 4.5vh, 52px) clamp(16px, 3.7vw, 68px);
+  width: min(100%, 1680px); display: grid; gap: clamp(14px, 2.8vh, 30px);
+}
+#commandPanel .cmd-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#commandPanel .cmd-heading { border-left: 3px solid var(--cmd-amber); padding-left: 15px; }
+#commandPanel .cmd-system { color: var(--cmd-cyan); font: 600 12px/1.1 Consolas, monospace; letter-spacing: .2em; }
+#commandPanel .cmd-heading h2 { font-size: clamp(26px, 3.4vw, 48px); line-height: 1.18; letter-spacing: .045em; }
+#commandPanel .cmd-top-actions { display: flex; gap: clamp(15px, 3vw, 42px); align-items: center; }
+#commandPanel .cmd-budget { display: grid; justify-items: end; color: var(--cmd-muted); font-size: 13px; gap: 1px; }
+#commandPanel .cmd-budget strong { color: var(--cmd-amber); font: 700 clamp(24px, 3vw, 37px)/1 Consolas, monospace; }
+#commandPanel .cmd-back {
+  background: #e1eeea; color: #10262e; font-weight: 700; line-height: 1.2;
+  padding: 13px clamp(16px, 2.5vw, 32px); border: 1px solid #e1eeea;
+}
+#commandPanel .cmd-back:hover { background: white; }
+#commandPanel .cmd-layout {
+  display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(300px, .9fr); gap: clamp(12px, 1.6vw, 26px);
+}
+#commandPanel .cmd-chart,
+#commandPanel .cmd-inspector { border: 1px solid var(--cmd-line); border-radius: 3px; min-width: 0; overflow: hidden; }
+#commandPanel .cmd-chart {
+  display: grid; grid-template-rows: auto minmax(210px, 1fr) auto; background: #10242f;
+  min-height: min(60vh, 660px);
+}
+#commandPanel .cmd-chart-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  position: relative; z-index: 1; padding: 14px 17px; border-bottom: 1px solid var(--cmd-line);
+}
+#commandPanel .cmd-chart-head > div { display: flex; align-items: center; gap: 9px; }
+#commandPanel .cmd-chart-head b { font-size: 15px; letter-spacing: .04em; }
+#commandPanel .cmd-chart-head > span { color: var(--cmd-muted); font-size: 13px; text-align: right; }
+#commandPanel .cmd-live { width: 9px; height: 9px; border: 1px solid var(--cmd-cyan); position: relative; transform: rotate(45deg); }
+#commandPanel .cmd-live::after { position: absolute; content: ""; inset: 2px; background: var(--cmd-cyan); }
+#commandPanel .cmd-mapstage { position: relative; overflow: hidden; background: #12303a; isolation: isolate; }
+#commandPanel .cmd-mapstage[data-zoomed=true] { cursor: grab; touch-action: none; }
+#commandPanel .cmd-mapstage[data-zoomed=true]:active { cursor: grabbing; }
+#commandPanel .cmd-zoom { position: absolute; top: 9px; left: 10px; display: flex; align-items: stretch; background: #102a34e8; border: 1px solid #88a6a26f; }
+#commandPanel .cmd-zoom button { height: 29px; min-width: 29px; padding: 1px 5px; background: transparent; border: 0; border-radius: 0; color: #cfdfd6; text-align: center; font: 600 16px/1 Consolas,"Microsoft YaHei",sans-serif; }
+#commandPanel .cmd-zoom button:nth-child(2) { min-width: 37px; font-size: 12px; border-left: 1px solid #5a777876; border-right: 1px solid #5a777876; }
+#commandPanel .cmd-zoom button:enabled:hover { background: #466269; }
+#commandPanel .cmd-zoom button:disabled { opacity: .38; cursor: default; }
+#commandPanel .cmd-mapstage canvas, #commandPanel .cmd-markers { position: absolute; inset: 0; width: 100%; height: 100%; }
+#commandPanel .cmd-markers { pointer-events: none; }
+#commandPanel .cmd-compass {
+  position: absolute; top: 12px; right: 17px; display: grid; justify-items: center; gap: 2px;
+  color: #c7ded7; font: 600 12px/1 Consolas, monospace; pointer-events: none;
+}
+#commandPanel .cmd-compass i { width: 9px; height: 14px; clip-path: polygon(50% 0,100% 100%,50% 74%,0 100%); background: linear-gradient(90deg,#e8e9cf 50%,#8aa19e 50%); }
+#commandPanel .cmd-maplegend {
+  position: absolute; bottom: 12px; left: 12px; display: flex; gap: 12px; padding: 5px 8px;
+  color: #cbdbd9; font-size: 12px; background: #10252bd9; border: 1px solid #7fa3a333; pointer-events: none;
+}
+#commandPanel .cmd-maplegend span { display: inline-flex; align-items: center; gap: 5px; }
+#commandPanel .cmd-maplegend i { display: inline-block; width: 7px; height: 7px; }
+#commandPanel .cmd-key-friendly { background: #95ebda; }
+#commandPanel .cmd-key-hostile { border: 1px solid #ffa971; transform: rotate(45deg); }
+#commandPanel .cmd-marker {
+  position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
+  width: 44px; height: 44px; border: 0; background: none; padding: 0; pointer-events: auto;
+}
+#commandPanel .cmd-marker-symbol {
+  display: grid; place-items: center; width: 24px; height: 24px; color: #c4eee1;
+  background: #183c42; border: 1px solid #a1d6c7; font: 700 14px/1 Consolas,monospace;
+  outline: 2px solid #152e34; outline-offset: 0;
+}
+#commandPanel .cmd-marker[data-selected=true] { z-index: 2; }
+#commandPanel .cmd-marker[data-selected=true] .cmd-marker-symbol { color: #123436; background: #aff2da; border-color: #e9ffed; outline-color: #548984; }
+#commandPanel .cmd-marker[data-danger=true] .cmd-marker-symbol::after {
+  content: ''; position: absolute; display: block; width: 6px; height: 6px;
+  top: 6px; right: 6px; background: #ffa971; border: 1px solid #43362a; transform: rotate(45deg);
+}
+#commandPanel .cmd-roster { background: #10232e; border-top: 1px solid var(--cmd-line); display: grid; grid-template-columns: repeat(3,1fr); }
+#commandPanel .cmd-roster-item {
+  background: transparent; border: 0; border-right: 1px solid var(--cmd-line);
+  display: flex; align-items: center; justify-content: flex-start; gap: 11px;
+  min-width: 0; padding: 13px 12px; position: relative;
+}
+#commandPanel .cmd-roster-item:last-child { border-right: 0; }
+#commandPanel .cmd-roster-item:hover, #commandPanel .cmd-roster-item[data-selected=true] { background: #1c3840; }
+#commandPanel .cmd-roster-item[data-selected=true]::before { position: absolute; content: ""; top: 0; left: 0; right: 0; height: 2px; background: var(--cmd-cyan); }
+#commandPanel .cmd-roster-item > b { font: 600 15px/1 Consolas,monospace; color: var(--cmd-cyan); }
+#commandPanel .cmd-roster-item > span { display: grid; gap: 1px; min-width: 0; }
+#commandPanel .cmd-roster-item strong { font-size: 14px; font-weight: 650; }
+#commandPanel .cmd-roster-item small { color: var(--cmd-muted); font-size: 12px; }
+#commandPanel .cmd-inspector {
+  display: flex; flex-direction: column; background: linear-gradient(150deg, #182f3b, #0f222d 72%);
+  padding: clamp(16px, 2.1vw, 32px);
+}
+#commandPanel .cmd-inspector-heading { display: flex; align-items: center; gap: 13px; }
+#commandPanel .cmd-sector-code { display: grid; place-items: center; flex: 0 0 46px; height: 46px; font: 600 29px/1 Consolas,monospace; border: 1px solid #7ba69f; color: var(--cmd-cyan); }
+#commandPanel .cmd-inspector-heading h3 { font-size: clamp(20px,2.1vw,30px); line-height: 1.15; }
+#commandPanel .cmd-threat { color: var(--cmd-cyan); font-size: 13px; }
+#commandPanel .cmd-threat[data-danger=true] { color: var(--cmd-amber); }
+#commandPanel .cmd-hp { margin: 18px 0 clamp(16px, 2.7vh, 30px); }
+#commandPanel .cmd-hp > div:first-child, #commandPanel .cmd-issue-title { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+#commandPanel .cmd-hp span, #commandPanel .cmd-issue-title span { font-size: 13px; color: var(--cmd-muted); }
+#commandPanel .cmd-hp b { color: #daeee5; font: 600 15px/1 Consolas,monospace; }
+#commandPanel .cmd-hp-track { height: 4px; background: #40525a; margin-top: 7px; }
+#commandPanel .cmd-hp-track i { height: 100%; display: block; background: var(--cmd-cyan); }
+#commandPanel .cmd-hp-track i[data-low=true] { background: var(--cmd-amber); }
+#commandPanel .cmd-issue-title { border-top: 1px solid var(--cmd-line); padding-top: 14px; margin-bottom: 9px; }
+#commandPanel .cmd-issue-title b { font-size: 16px; }
+#commandPanel .cmd-unit-list { display: grid; gap: 7px; }
+#commandPanel .cmd-unit {
+  display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 9px; width: 100%;
+  background: #17323e; border: 1px solid #3e5b62; padding: clamp(10px, 1.7vh, 18px) 10px;
+  transition: background-color .15s, border-color .15s;
+}
+#commandPanel .cmd-unit:enabled:hover { background: #29464a; border-color: var(--cmd-cyan); }
+#commandPanel .cmd-unit:disabled { cursor: default; background: #172b35; border-color: #2d434d; }
+#commandPanel .cmd-unit:disabled .cmd-unit-icon, #commandPanel .cmd-unit:disabled .cmd-unit-meta b { color: #95a7a7; }
+#commandPanel .cmd-unit-label, #commandPanel .cmd-unit-meta { display: grid; gap: 4px; }
+#commandPanel .cmd-unit-label strong { font-size: 15px; }
+#commandPanel .cmd-unit-label small, #commandPanel .cmd-unit-meta small { color: var(--cmd-muted); font-size: 12px; line-height: 1.4; }
+#commandPanel .cmd-unit-meta { justify-items: end; white-space: nowrap; }
+#commandPanel .cmd-unit-meta b { font: 700 14px/1.2 Consolas,"Microsoft YaHei",sans-serif; color: var(--cmd-amber); }
+#commandPanel .cmd-unit-icon { position: relative; display: grid; place-items: center; width: 30px; height: 30px; color: var(--cmd-cyan); }
+#commandPanel .cmd-icon-infantry::before, #commandPanel .cmd-icon-infantry::after {
+  content: ''; position: absolute; left: 7px; width: 16px; height: 9px;
+  clip-path: polygon(50% 0,100% 60%,100% 100%,50% 42%,0 100%,0 60%); background: currentColor;
+}
+#commandPanel .cmd-icon-infantry::before { top: 5px; } #commandPanel .cmd-icon-infantry::after { top: 13px; }
+#commandPanel .cmd-icon-guard i { position: absolute; width: 18px; height: 18px; border: 1.5px solid; border-radius: 50%; }
+#commandPanel .cmd-icon-guard i::after { content: ''; display: block; position: absolute; inset: 5px; border: 1px solid; border-radius: 50%; }
+#commandPanel .cmd-icon-guard::before, #commandPanel .cmd-icon-guard::after { content: ''; position: absolute; background: currentColor; }
+#commandPanel .cmd-icon-guard::before { width: 24px; height: 1px; } #commandPanel .cmd-icon-guard::after { width: 1px; height: 24px; }
+#commandPanel .cmd-icon-repair i { width: 20px; height: 20px; border: 1.5px solid; transform: rotate(45deg); }
+#commandPanel .cmd-icon-repair::before, #commandPanel .cmd-icon-repair::after { content: ''; position: absolute; background: currentColor; }
+#commandPanel .cmd-icon-repair::before { width: 11px; height: 2px; } #commandPanel .cmd-icon-repair::after { width: 2px; height: 11px; }
+#commandPanel .cmd-report { min-height: 1.6em; padding-top: 7px; color: var(--cmd-cyan); font-size: 13px; }
+#commandPanel .cmd-report[data-ok=false] { color: var(--cmd-amber); }
+@media (max-width: 780px) and (min-height: 501px) {
+  #commandPanel { display: block; }
+  #commandPanel .cmd-shell { padding: 17px 12px; gap: 12px; }
+  #commandPanel .cmd-layout { grid-template-columns: 1fr; gap: 10px; }
+  #commandPanel .cmd-chart { min-height: 0; grid-template-rows: auto clamp(190px, 30vh, 370px) auto; }
+  #commandPanel .cmd-inspector { padding: 13px 15px 7px; }
+  #commandPanel .cmd-hp { margin: 9px 0 11px; }
+  #commandPanel .cmd-issue-title { padding-top: 9px; margin-bottom: 6px; }
+  #commandPanel .cmd-back { padding: 10px 13px; }
+  #commandPanel .cmd-chart-head { padding: 8px 12px; }
+  #commandPanel .cmd-roster-item { padding: 8px; gap: 8px; }
+  #commandPanel .cmd-unit { padding: 8px 10px; }
+  #commandPanel .cmd-sector-code { height: 36px; flex-basis: 36px; font-size: 22px; }
+}
+@media (max-height: 590px) and (min-width: 620px) {
+  #commandPanel { display: block; }
+  #commandPanel .cmd-shell { padding: 8px 12px; gap: 8px; }
+  #commandPanel .cmd-layout { grid-template-columns: minmax(0, 1.35fr) minmax(280px,1fr); gap: 8px; }
+  #commandPanel .cmd-heading h2 { font-size: 24px; }
+  #commandPanel .cmd-system { font-size: 11px; }
+  #commandPanel .cmd-heading { padding-left: 9px; }
+  #commandPanel .cmd-back { padding: 8px 14px; }
+  #commandPanel .cmd-chart { grid-template-rows: auto minmax(165px, 1fr) auto; min-height: 0; }
+  #commandPanel .cmd-chart-head { padding: 6px 10px; }
+  #commandPanel .cmd-roster-item { padding: 6px 8px; }
+  #commandPanel .cmd-inspector { padding: 9px 11px 3px; }
+  #commandPanel .cmd-sector-code { height: 32px; flex-basis: 32px; font-size: 20px; }
+  #commandPanel .cmd-inspector-heading h3 { font-size: 18px; }
+  #commandPanel .cmd-hp { margin: 5px 0 7px; }
+  #commandPanel .cmd-issue-title { padding-top: 6px; margin-bottom: 5px; }
+  #commandPanel .cmd-unit-list { gap: 4px; }
+  #commandPanel .cmd-unit { padding: 5px 7px; grid-template-columns: 22px 1fr auto; }
+  #commandPanel .cmd-unit-icon { transform: scale(.78); transform-origin: left; }
+  #commandPanel .cmd-unit-label, #commandPanel .cmd-unit-meta { gap: 0; }
+}

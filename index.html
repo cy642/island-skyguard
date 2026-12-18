@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1820">
+  <meta name="description" content="远海防线：驾驶战机升空，在三个守区部署部队，守住岬湾岛。">
+  <title>远海防线 · 岬湾岛防卫战</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="command.css">
+  <link rel="stylesheet" href="recorder.css">
+  <link rel="stylesheet" href="sortie.css">
+</head>
+<body>
+<main id="game">
+  <canvas id="world" aria-label="实时飞行战场"></canvas>
+  <img id="cockpitArt" src="art/cockpit.webp" alt="" hidden>
+  <section id="menu" aria-label="战役主菜单">
+    <div class="cover-art"></div><div class="cover-shade"></div>
+    <header class="mast">
+      <div class="brand"><span class="wing-mark" aria-hidden="true"><i></i></span><div><b>岬湾航空联队</b><small>CAPE AIR WING</small></div></div>
+      <div class="utilities"><button class="utility-settings" data-action="settings" title="调整防眩晕与鼠标灵敏度"><i data-icon="tune"></i><span>飞行设置</span></button><button class="iconbtn" data-action="sound" aria-label="静音" title="切换声音"><i data-icon="audio"></i></button><button class="iconbtn" data-action="full" aria-label="全屏" title="全屏"><i data-icon="full"></i></button></div>
+    </header>
+    <div class="cover-content">
+      <div class="english-title">FAR SEA DEFENSE</div>
+      <h1>远海防线</h1>
+      <div class="eyebrow"><i></i><b id="sortieName">岬湾岛防卫战</b><button data-action="brief">任务简报 ↗</button></div>
+      <p class="premise">七国军演突然转为攻岛行动。驾驶战机升空，调动岛上守军，守住岬湾岛的最后一道防线。</p>
+      <div class="choices"><button id="launch" class="btn main-btn" data-action="launch"><i data-icon="wing"></i><b>立即出击</b></button><button class="btn alt-btn" data-action="courses"><i data-icon="course"></i>穿门竞速</button></div>
+      <div class="sortie-options"><label for="difficulty">难度</label><select id="difficulty" aria-label="战役难度"><option value="rookie">新兵</option><option value="standard" selected>标准</option><option value="ace">王牌</option></select><span class="opt-rule"></span><button data-action="predeploy">战前部署</button><button data-action="training">自由试飞</button><button data-action="manual">飞行手册</button></div>
+      <div class="saved-sortie"><button id="resumeSave" data-action="checkpoint" hidden>继续检查点 →</button><button id="historyBtn" data-action="replay" hidden>航迹回放 ↗</button></div>
+    </div>
+    <button id="inspectAircraft" class="aircraft-id" data-action="inspect" aria-label="观察座机 歼-35A"><i data-icon="eye"></i><b>歼-35A</b><span>观察座机</span></button>
+    <footer class="campaign-strip">
+      <div class="strip-heading"><span><i data-icon="layers"></i> 选择首战</span><small>CAMPAIGN</small></div>
+      <button class="episode" data-stage="0" aria-pressed="true"><span class="stage-count">01</span><span><small>ISLAND DEFENSE</small><b>岬湾岛防卫战</b></span></button>
+      <button class="episode" data-stage="1" aria-pressed="false"><span class="stage-count">02</span><span><small>CONVOY ESCORT</small><b>归港护航</b></span></button>
+      <button class="episode" data-stage="2" aria-pressed="false"><span class="stage-count">03</span><span><small>LAST WATCH</small><b>风暴守夜</b></span></button>
+    </footer>
+  </section>
+  <section id="hud" hidden aria-label="飞行仪表">
+    <canvas id="sights" aria-hidden="true"></canvas>
+    <div id="courseHud" hidden>
+      <div class="course-clock"><span id="courseName"></span><strong id="raceTime"></strong><span id="courseRecord"></span><div class="course-track" id="courseTrack"></div></div>
+      <canvas id="routeMap" width="370" height="296" aria-label="竞速航线"></canvas>
+      <div class="race-tip" id="raceTip"></div>
+      <button class="course-back" data-action="recover">回到上一门 <kbd>R</kbd>　+3 秒</button>
+    </div>
+    <button id="quickDispatch" data-action="dispatch"><i data-icon="radio"></i>快速增援 <span id="supplyCount"></span><kbd>T</kbd></button>
+    <div class="mission hudpanel"><div class="overline"><span class="activeled"></span><span id="phaseCode">行动阶段 01 / 03</span></div><b id="missionName"></b><span id="missionText"></span><small id="missionExtra"></small><small id="escortNote" hidden></small><div class="mission-prog"><i id="missionFill"></i></div></div>
+    <div class="hud-actions"><button class="hudbtn" data-action="camera" aria-label="切换座舱与追尾视角" title="切换视角 V"><i data-icon="eye"></i></button><button data-action="wing" class="hudbtn" aria-label="僚机指令"><i data-icon="wing"></i><span>僚机</span><kbd>G</kbd></button><button data-action="command" class="hudbtn"><i data-icon="layers"></i><span>岛防指挥</span><kbd>M</kbd></button><button class="hudbtn" data-action="pause" aria-label="暂停"><i data-icon="pause"></i></button></div>
+    <div class="radar-box"><canvas id="radar" width="188" height="188" aria-label="战区雷达"></canvas><div><span>岬湾雷达</span><b id="radarCount"></b></div></div>
+    <div class="instruments hudpanel"><div class="gauge-line"><b>机体</b><div class="gauge"><i id="hpBar"></i></div><strong id="hpVal"></strong></div><div class="gauge-line"><b>储能</b><div class="gauge"><i id="enBar"></i></div><strong id="enVal"></strong></div><div class="gauge-line"><b>炮温</b><div class="gauge"><i id="heatBar"></i></div><strong id="heatVal"></strong></div><div class="weapon-row"><i data-icon="missile"></i><b id="missileText"></b><span id="evadeText"></span></div><div class="island-line"><span>全岛完整度</span><b id="islandVal"></b></div></div>
+    <div class="radio" id="radio" hidden><span><i data-icon="radio"></i><b id="speaker"></b></span><p id="radioText"></p></div>
+    <div class="hud-help" id="hudHelp">外侧持续转弯　中键掉头　C 平飞　左键机炮　右键导弹</div>
+    <div id="touchControls" aria-label="触控飞行"><div class="touch-pilot"><div class="touch-maneuvers"><button data-action="reverse">掉头</button><button data-action="level">平飞</button></div><div id="stick" aria-label="方向摇杆"><i></i></div></div><div class="touch-buttons"><button data-held="assist">追踪</button><button data-held="gun">机炮</button><button data-held="missile">导弹</button><button data-held="boost">加力</button><button data-held="evade">闪避</button><button data-action="cycle">换敌</button><button data-held="brake">减速</button><button data-held="throttleUp">推油</button><button data-held="throttleDown">收油</button></div></div>
+  </section>
+  <section id="aircraftViewer" hidden role="dialog" aria-modal="true" aria-labelledby="aircraftViewerTitle">
+    <div id="orbitSurface" tabindex="0" aria-label="座机环视，使用方向键或拖动旋转"></div>
+    <header class="viewer-head"><div><span>座机观察</span><h2 id="aircraftViewerTitle">歼-35A</h2></div><button data-action="inspect-back" id="inspectBack">返回机库 <kbd>Esc</kbd></button></header>
+    <footer class="viewer-tools"><p id="orbitHint">拖动旋转 · 滚轮缩放</p><div class="orbit-presets" role="group" aria-label="观察角度"><button data-orbit="front" aria-pressed="true">侧前</button><button data-orbit="rear" aria-pressed="false">侧后</button><button data-orbit="top" aria-pressed="false">俯视</button></div><div class="orbit-zoom" role="group" aria-label="观察距离"><button data-action="inspect-far" aria-label="拉远">−</button><button data-action="inspect-near" aria-label="拉近">＋</button></div></footer>
+  </section>
+  <section id="commandPanel" hidden aria-label="岛防指挥"></section>
+  <section id="recorderPanel" hidden aria-label="飞行记录回放"></section>
+  <div id="overlay" class="overlay" hidden><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" tabindex="-1"></section></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript>请启用 JavaScript 以启动游戏。</noscript>
+</main>
+<script defer src="vendor/three.min.js"></script><script defer src="geography.js"></script><script defer src="collision.js"></script><script defer src="course.js"></script><script defer src="sim.js"></script><script defer src="art/environment.js"></script><script defer src="art/ground-map.js"></script><script defer src="art/coastal-surfaces.js"></script><script defer src="art/coastal-trees.js"></script><script defer src="island-sites.js"></script><script defer src="art/airframe-paint.js"></script><script defer src="art/evening-light.js"></script><script defer src="lighting.js"></script><script defer src="airframe-shadow.js"></script><script defer src="flight-world.js"></script><script defer src="scene.js"></script><script defer src="chart-terrain.js"></script><script defer src="command.js"></script><script defer src="recorder.js"></script><script defer src="art/air-audio.js"></script><script defer src="audio.js"></script><script defer src="cockpit.js"></script><script defer src="hud.js"></script><script defer src="flight-controls.js"></script><script defer src="sortie.js"></script><script defer src="app.js"></script>
+</body>
+</html>

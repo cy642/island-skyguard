@@ -1,0 +1,202 @@
+/* Flight deck, mission selector and live flight overlay */
+#menu{
+  --gutter:clamp(28px,5vw,108px);
+  background-color:#0b2430;
+}
+#menu .cover-art{background-position:53% center}
+#menu .cover-shade{
+  background:linear-gradient(90deg,#041623d9,#06212f89 24%,#07243612 55%,transparent 82%),
+    linear-gradient(0deg,#031622f5,transparent 38%),linear-gradient(#031a2d59,transparent 22%);
+}
+#menu .mast{margin:0 var(--gutter);min-height:clamp(64px,9.3vh,100px);border-bottom-color:#c6d7d731}
+#menu .cover-content{margin:auto 0 auto var(--gutter);padding:24px 0;width:min(440px,45vw)}
+#menu h1{font-size:clamp(68px,6.95vw,128px);margin:8px 0 27px;line-height:1;font-weight:950;font-style:italic;letter-spacing:-.05em;transform:translateX(-.055em)}
+#menu .english-title{font:700 clamp(12px,1.04vw,18px) var(--mono);letter-spacing:.43em;color:#d4e1e1;margin:0 0 13px}
+#menu .eyebrow{font-size:clamp(16px,1.32vw,22px);letter-spacing:.03em;gap:10px;color:#f9ead4}
+#menu .eyebrow i{width:4px;height:1em;background:var(--gold);transform:skew(-13deg)}
+#menu .eyebrow button,.saved-sortie button{background:none;border:none;font-size:12px;color:#c6dedf;padding:5px 7px}
+#menu .eyebrow button:hover,.saved-sortie button:hover{color:#ffd296}
+#menu .premise{max-width:22em;width:100%;text-wrap:pretty;font-size:clamp(14px,1.05vw,18px);line-height:1.85;margin:10px 0 26px;color:#d1e3e9}
+#menu .choices{gap:10px}
+#menu .choices button{min-width:148px;min-height:53px;font-size:1.04rem;letter-spacing:.075em;border-radius:3px}
+#menu .main-btn{background:#ffb24e;color:#11222b;border-color:#ffc485;box-shadow:0 5px 25px #cf872825}
+#menu .main-btn:hover{background:#ffca7f}
+#menu .alt-btn{background:#0c2637a1;border-color:#d6e5e577;backdrop-filter:blur(9px)}
+#menu .alt-btn:hover{background:#2f505e}
+#menu .sortie-options{gap:6px 12px;margin:16px 0 0;font-size:.83rem}
+#menu .sortie-options button{color:#ccdcdf}
+.saved-sortie{display:flex;margin-top:5px;gap:10px}
+.saved-sortie:has([hidden]+[hidden]){display:none}
+.saved-sortie button{color:#ffcf8c;font-size:.83rem;padding-left:0}
+#menu .aircraft-id{
+  position:absolute;bottom:calc(clamp(92px,12vh,126px) + 8vh);right:var(--gutter);margin:0;padding:7px 13px;
+  border:1px solid #cbdbdc61;background:#0a222b9e;color:#f3f3e6;backdrop-filter:blur(7px);border-radius:2px
+}
+#menu .aircraft-id span{border:0;margin:0 0 0 6px;padding-left:11px;color:#fff;border-left:1px solid #fff5}
+#menu .aircraft-id:hover{background:#0b2636}
+#menu .campaign-strip{
+  min-height:clamp(92px,12vh,126px);margin:0 var(--gutter) clamp(24px,4.5vh,68px);
+  grid-template-columns:minmax(138px,.65fr) repeat(3,1fr);background:#071d2ab8;backdrop-filter:blur(18px)
+}
+#menu .stage-count{font-style:italic;font-size:clamp(22px,2vw,42px);letter-spacing:-.08em;color:#a9bfcb}
+#menu .episode{padding:12px clamp(12px,2.4vw,48px);gap:clamp(12px,1.6vw,32px)}
+#menu .episode[aria-pressed=true]{background:linear-gradient(112deg,#c58e4238,#f4c3780c);box-shadow:inset 0 -3px #feba5c}
+#menu .episode[aria-pressed=true] .stage-count,#menu .episode[aria-pressed=true] small{color:#ffc478}
+#menu .episode b{font-size:clamp(16px,1.23vw,22px);margin-top:3px}
+#menu .episode small{font-size:clamp(10px,.81vw,14px)}
+#menu .episode:hover{background-color:#32566878}
+#hud .hudpanel,#hud .radio,#hud .radar-box,#hud .hudbtn,#hud .hud-help,#quickDispatch{
+  backdrop-filter:blur(6px);background:#071e2aa8;border:1px solid #b7dae035;border-radius:3px
+}
+#hud .mission{border-left:2px solid #b6ffe6;background:linear-gradient(105deg,#061c29e3,#122c3882);width:clamp(222px,21vw,320px)}
+#hud .mission .overline{font-size:.67rem;color:#ffd197;letter-spacing:.03em}
+#hud .mission #missionName{font-size:1.08rem}
+#hud .mission #missionText{font-size:.8rem;line-height:1.58}
+#hud .instruments{width:190px}
+#hud .radio{border-left:2px solid #f4bb70}
+#hud .hud-help{font-size:11px;background:#0519269c}
+#quickDispatch{
+  position:absolute;pointer-events:auto;bottom:198px;right:20px;display:flex;align-items:center;gap:8px;
+  color:#ebf4ef;padding:8px 10px;font-size:.81rem
+}
+#quickDispatch:hover,#hud .hudbtn:hover{background:#254553}
+#supplyCount{font:700 14px var(--mono);color:#ffcd84}
+#hud.rush .mission,#hud.rush .radar-box,#hud.rush .hud-help,#hud.rush [data-action=command],#hud.rush [data-action=wing],
+#hud.rush [data-held=gun],#hud.rush [data-held=missile],#hud.rush [data-held=assist],#hud.rush [data-action=cycle],
+#hud.rush .instruments>div:not(:nth-child(2)){display:none}
+#hud.rush .instruments{width:174px;bottom:76px;padding:10px}
+#hud.rush .gauge-line{margin:0}
+.course-clock{position:absolute;top:20px;left:20px;padding:13px 17px;background:#071d29c7;border-left:3px solid #fac572;min-width:228px}
+.course-clock span{display:block;font-size:.79rem;letter-spacing:.03em;color:#c8e4e4}
+.course-clock strong{display:block;font:700 2rem var(--mono);color:#fff9ed;margin:4px 0}
+.course-track{display:flex;gap:3px;margin:11px 0 1px;height:5px}
+.course-track i{flex:1;background:#7aa2a76e}
+.course-track .perfect{background:#ffd087}
+.course-track .pass,.finish-track i{background:#96ead5}
+.finish-track i.perfect{background:#ffd087}
+.course-track .current{background:#fff}
+.course-back{position:absolute;bottom:22px;right:20px;line-height:30px;padding:2px 11px;font-size:12px;background:#071e2abf;border:1px solid #cbe7e367;pointer-events:auto}
+#routeMap{position:absolute;bottom:20px;left:20px;opacity:.89;width:185px;border:1px solid #d0efef4a}
+.race-tip{position:absolute;top:17%;left:50%;transform:translateX(-50%);font-weight:700;font-size:clamp(13px,1.15vw,20px);white-space:nowrap;color:#fff4d5;background:linear-gradient(90deg,transparent,#0b2435ca 17%,#0b2435ca 83%,transparent);padding:6px 3em}
+[data-panel=courses] #dialog{width:min(930px,96vw)}
+.route-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.route-option{display:flex;flex-direction:column;align-items:stretch;padding:0;background:#132f3c;border:1px solid #547789;text-align:left}
+.route-option:hover,.route-option:focus-visible{border-color:var(--gold);background:#214557}
+.route-option canvas{display:block;width:100%}
+.route-option>span{display:flex;flex-direction:column;flex:1;padding:15px 16px;gap:7px}
+.route-option small,.route-option em{font:600 .8rem var(--mono);color:var(--aqua)}
+.route-option b{font-size:1.25rem}
+.route-option span span,.route-help{font-size:.85rem;line-height:1.7;color:#cbdee3}
+.route-option em{padding-top:10px;margin-top:auto;color:#f4c185}
+.finish-time{display:flex;align-items:center;gap:20px}
+.finish-time b{font:700 2.25rem var(--mono)}
+.finish-time span{font-size:1.3rem;color:var(--gold)}
+.finish-track{height:10px;margin:10px 0 20px}
+[data-panel=dispatch]{background:#05121b70;backdrop-filter:blur(2px)}
+.dispatch-row{display:grid;grid-template-columns:1.65fr repeat(3,1fr);gap:8px;align-items:center;padding:12px 0;border-top:1px solid #94ccda36}
+.dispatch-row button{background:#153441;padding:8px 3px;border:1px solid #5b7785;font-size:.9rem}
+.dispatch-row button:hover:enabled{border-color:var(--gold);background:#30505a}
+.dispatch-row small{display:block;font-size:.73rem;color:#b8dadb}
+.dispatch-row b{font-size:.91rem}.dispatch-row i{display:block;background:#365663;height:3px;margin:3px 8px 0 0}
+.dispatch-row i i{background:#88e1c6}
+@media(max-width:1020px){
+  #menu .campaign-strip{grid-template-columns:repeat(3,1fr)}
+  #menu .strip-heading{display:none}
+  #menu .cover-content{width:min(410px,65vw)}
+  #hud .mission{width:230px}
+  #quickDispatch{bottom:183px}
+}
+@media(max-width:700px){
+  #menu{--gutter:18px}
+  #menu .mast{min-height:60px}
+  #menu .cover-content{width:calc(100% - 36px);padding:24px 0}
+  #menu .cover-art{background-position:64% 38%}
+  #menu .cover-shade{background:linear-gradient(0deg,#041a2cf5,#062334a6 43%,#08223533 73%,#09192b77)}
+  #menu h1{font-size:clamp(48px,13.5vw,78px);margin:7px 0 19px}
+  #menu .choices button{min-width:0;min-height:44px;padding:10px 15px;font-size:14px}
+  #menu .english-title{font-size:11px}
+  #menu .premise{font-size:13px;line-height:1.7;margin:7px 0 16px}
+  #menu .campaign-strip{min-height:74px;margin-bottom:16px;grid-template-columns:repeat(3,1fr)}
+  #menu .episode{padding:8px 3px;justify-content:center;gap:3px;flex-direction:column}
+  #menu .episode b{font-size:13px;letter-spacing:0}
+  #menu .episode small{display:none}
+  #menu .stage-count{font-size:17px}
+  #menu .aircraft-id{position:static;margin:0 var(--gutter) 12px auto;padding:6px 11px}
+  #menu .sortie-options{gap:4px 10px;margin-top:11px}
+  .route-picker{grid-template-columns:1fr;gap:10px;margin:10px 0}
+  .route-option{flex-direction:row;align-items:center}
+  .route-option canvas{width:34%}
+  .route-option>span{padding:8px;gap:2px}
+  .route-option b{font-size:1rem}
+  .route-option span span,.route-option em,.route-option small{font-size:.71rem;line-height:1.45;padding:0}
+}
+@media(max-height:560px){
+  #menu .mast{min-height:46px}
+  #menu .cover-content{padding:8px 0}
+  #menu .english-title,#menu .premise{display:none}
+  #menu h1{font-size:43px;margin:0 0 6px}
+  #menu .choices button{min-height:36px;padding:6px 15px;font-size:.9rem}
+  #menu .campaign-strip{min-height:52px;margin-bottom:10px}
+  #menu .eyebrow{font-size:14px;margin-bottom:6px}
+  #menu .episode{padding:7px}
+  #menu .episode b{font-size:.81rem}
+  #menu .sortie-options{margin-top:6px}
+  #menu .aircraft-id{bottom:88px}
+  #menu .episode small,.route-option span span{display:none}
+  .route-option>span{padding:9px}
+  .route-picker{margin:8px 0}
+}
+@media(max-width:700px),(max-height:550px){
+  #hud .mission{max-width:46vw;padding:7px}
+  #hud .mission #missionName{font-size:.85rem}
+  #hud .mission #missionText{font-size:.7rem}
+  #hud .instruments{width:136px;bottom:117px;padding:6px 8px}
+  #quickDispatch{bottom:auto;top:53px;right:9px;padding:5px 7px;font-size:11px}
+  #quickDispatch kbd{display:none}
+  #hud.rush .instruments{width:123px;bottom:auto;top:90px;right:9px}
+  #routeMap{width:90px;left:9px;bottom:136px}
+  .course-clock{left:9px;top:9px;min-width:135px;padding:6px 9px}
+  .course-clock span{font-size:10px}.course-clock strong{font-size:1.23rem;margin:1px 0}
+  .course-track{margin-top:5px;height:3px;gap:2px}
+  .race-tip{top:21%;padding:5px 12px;font-size:12px}
+  .course-back{top:47px;bottom:auto;right:9px;font-size:10px;padding:0 6px}
+  #hud .hud-actions{right:8px;top:8px;gap:4px}
+  #hud .hudbtn{min-width:28px;padding:0 6px;height:31px}
+  #hud .hudbtn span,#hud .hudbtn kbd{display:none}
+}
+@media(max-height:480px){
+  #routeMap{display:none}
+  .race-tip{top:auto;bottom:14px}
+  #hud .mission #missionText{display:none}
+}
+@media(pointer:coarse) and (min-width:701px) and (min-height:551px){
+  .course-back{bottom:154px}
+  #routeMap{bottom:146px;width:123px}
+  #hud.rush .instruments{bottom:198px}
+  #quickDispatch{top:67px;bottom:auto}
+}
+@media(prefers-reduced-motion:reduce){#menu *{transition:none!important}}
+.tour-title,.tour-choice{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tour-title{border-top:1px solid var(--line);padding:13px 0;color:#ffce92}
+.tour-title span{font:700 .96rem var(--mono)}
+.tour-choice{width:100%;padding:16px;margin-top:10px;background:#13313e;border:1px solid #53737e;text-align:left}
+.tour-choice:hover{background:#214353;border-color:#efbc73}
+.tour-choice b{white-space:nowrap;color:#fbd6a3}
+.tour-choice span{font-size:.83rem;color:#cbdcdf}
+@media(max-width:700px) and (orientation:portrait){
+  #menu .cover-art{background-size:auto 61%;background-position:63% top;background-color:#081c27}
+  #menu .cover-shade{background:linear-gradient(#0a192b4d,transparent 24%,#091f3166 35%,#071c29 61%)}
+  #menu .cover-content{margin-top:auto;margin-bottom:0}
+  #menu .aircraft-id{margin:0 18px 14px auto}
+}
+@media(max-width:520px){.tour-choice{align-items:flex-start;flex-direction:column;gap:6px}}
+@media(max-height:470px) and (min-width:701px){
+  [data-panel=courses] #dialog{padding:12px 18px}
+  [data-panel=courses] h2{font-size:1.25rem;margin:0}
+  .route-picker canvas{height:95px;object-fit:contain;background:#0b212c}
+  .route-option>span{display:grid;grid-template-columns:1fr auto;align-items:center;padding:5px 9px}
+  .route-option small{grid-column:1/-1}
+  .route-option b{font-size:.95rem}
+  .route-option em{padding-top:0;font-size:11px}
+  .route-help{font-size:.72rem;margin:0}
+}

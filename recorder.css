@@ -1,0 +1,94 @@
+.sky-recorder[hidden] { display: none !important; }
+.sky-recorder {
+  position: fixed; z-index: 90; inset: 0; width: 100%; height: 100%; overflow: auto;
+  overscroll-behavior: contain; background: #081a24f9; color: #e2eee9; display: grid;
+  place-items: center; text-align: left; color-scheme: dark;
+  font: 500 15px/1.4 "Bahnschrift","Microsoft YaHei",sans-serif;
+}
+.sky-recorder *, .sky-recorder *::before, .sky-recorder *::after { box-sizing: border-box; }
+.sky-recorder [hidden] { display: none !important; }
+.sky-recorder .rec-secondary { padding: 4px 14px; border-bottom: 1px solid #2e4650; color: #acd7f4; font-size: 13px; }
+.sky-recorder .rec-legend .rec-ally-key i { width: 11px; height: 2px; background: #8ecbf4; transform: none; border: 0; }
+.sky-recorder .rec-content { width: min(100%,1550px); margin: auto; padding: clamp(15px,3vw,52px); }
+.sky-recorder .rec-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: clamp(12px,2.5vh,26px); }
+.sky-recorder .rec-header > div { padding-left: 13px; border-left: 3px solid #ffa964; }
+.sky-recorder .rec-header small { font: 600 12px/1.1 Consolas,monospace; color: #9be4d6; letter-spacing: .18em; }
+.sky-recorder h2,.sky-recorder h3 { margin: 0; color: #eff4ef; }
+.sky-recorder h2 { font-size: clamp(26px,3.3vw,44px); letter-spacing: .05em; line-height: 1.15; }
+.sky-recorder h3 { font-size: 16px; }
+.sky-recorder button, .sky-recorder select {
+  font: inherit; cursor: pointer; color: inherit; border-radius: 2px;
+  background: #213b47; border: 1px solid #45606a; touch-action: manipulation;
+}
+.sky-recorder button:focus-visible, .sky-recorder select:focus-visible, .sky-recorder input:focus-visible { outline: 2px solid #f5cf91; outline-offset: 2px; }
+.sky-recorder .rec-return { background: #e5efeb; border: 0; padding: 10px 25px; color: #132c35; font-weight: 700; }
+.sky-recorder .rec-layout { display: grid; grid-template-columns: minmax(0,1.9fr) minmax(260px,1fr); gap: clamp(10px,1.7vw,24px); }
+.sky-recorder .rec-view, .sky-recorder .rec-events {
+  border: 1px solid #35505b; background: #112632; border-radius: 3px; min-width: 0;
+}
+.sky-recorder .rec-view { overflow: hidden; }
+.sky-recorder .rec-plot-title, .sky-recorder .rec-events-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px;
+  border-bottom: 1px solid #34505a;
+}
+.sky-recorder .rec-plot-title > span { font-size: 13px; color: #f4c793; }
+.sky-recorder .rec-map { height: clamp(215px,43vh,520px); position: relative; background: #102936; }
+.sky-recorder .rec-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky-recorder .rec-north { position: absolute; right: 14px; top: 9px; display: grid; justify-items: center; color: #c7dcd5; font: 600 12px/1 Consolas,monospace; }
+.sky-recorder .rec-north i { display: block; width: 8px; height: 13px; margin-top: 2px; background: #bfd4c9; clip-path: polygon(50% 0,100% 100%,50% 72%,0 100%); }
+.sky-recorder .rec-legend { position: absolute; left: 10px; bottom: 8px; display: flex; gap: 10px; font-size: 12px; color: #c8d9d7; background: #10252bcd; padding: 4px 7px; }
+.sky-recorder .rec-legend span { display: flex; align-items: center; gap: 4px; }
+.sky-recorder .rec-legend i { width: 13px; height: 2px; background: #95e6d4; }
+.sky-recorder .rec-legend span + span i { background: none; width: 6px; height: 6px; border: 1px solid #f6aa7d; transform: rotate(45deg); }
+.sky-recorder .rec-telemetry { border-top: 1px solid #34505a; border-bottom: 1px solid #34505a; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.6fr); }
+.sky-recorder .rec-telemetry > div { padding: 9px 14px; border-right: 1px solid #2e4650; display: grid; gap: 1px; min-width: 0; }
+.sky-recorder .rec-telemetry > div:last-child { border: 0; }
+.sky-recorder .rec-telemetry small { color: #a5bcbf; font-size: 12px; }
+.sky-recorder .rec-telemetry strong { color: #d9ede5; font-size: 16px; }
+.sky-recorder .rec-sector-strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 12px; padding: 6px 14px; border-bottom: 1px solid #2e4650; color: #a4babe; font-size: 12px; }
+.sky-recorder .rec-sector-strip b { color: #c3d8cb; font-weight: 600; }
+.sky-recorder .rec-sector-strip b[data-lost=true] { color: #f4a381; }
+.sky-recorder .rec-transport { padding: 12px 15px 9px; }
+.sky-recorder .rec-play-row { display: flex; gap: 10px; align-items: center; }
+.sky-recorder .rec-play-row button { padding: 6px 17px; background: #9ae5d3; color: #102b30; border: 0; font-weight: 700; min-width: 64px; }
+.sky-recorder button:disabled { opacity: .55; cursor: default; }
+.sky-recorder .rec-play-row output { font: 600 14px/1 Consolas,monospace; color: #cfdfda; }
+.sky-recorder .rec-play-row label { margin-left: auto; color: #a4babe; font-size: 13px; }
+.sky-recorder select { padding: 4px 7px; font-size: 13px; }
+.sky-recorder .rec-line { position: relative; padding: 4px 0 0; }
+.sky-recorder .rec-line input { display: block; width: 100%; padding: 0; margin: 0; height: 22px; accent-color: #9be3d3; cursor: pointer; }
+.sky-recorder .rec-chapters { position: absolute; left: 8px; right: 8px; top: 3px; height: 4px; pointer-events: none; }
+.sky-recorder .rec-chapters i { position: absolute; width: 2px; height: 4px; background: #f8b781; }
+.sky-recorder .rec-events { display: grid; grid-template-rows: auto minmax(0,1fr); min-height: 0; position: relative; }
+.sky-recorder .rec-log { overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #45616c #142b34; position: absolute; inset: 55px 0 0; }
+.sky-recorder .rec-log p { margin: 13px 15px; color: #a2b7bc; font-size: 14px; }
+.sky-recorder .rec-event {
+  text-align: left; display: grid; width: 100%; grid-template-columns: auto 1fr; align-items: baseline;
+  gap: 3px 9px; border: 0; border-bottom: 1px solid #29434d; background: transparent; padding: 10px 15px; border-radius: 0;
+}
+.sky-recorder .rec-event:hover { background: #1b3743; }
+.sky-recorder .rec-event[aria-current=true] { box-shadow: inset 3px 0 #9be4d6; background: #20414a; }
+.sky-recorder .rec-event time { font: 600 12px/1.2 Consolas,monospace; color: #acc2c2; }
+.sky-recorder .rec-event b { font-size: 13px; }
+.sky-recorder .rec-event span { grid-column: 1/-1; color: #d7e3e1; font-size: 14px; }
+@media (max-width:760px) and (min-height:501px) {
+  .sky-recorder { display: block; }
+  .sky-recorder .rec-content { padding: 16px 12px; }
+  .sky-recorder .rec-layout { grid-template-columns: 1fr; }
+  .sky-recorder .rec-map { height: clamp(195px,29vh,380px); }
+  .sky-recorder .rec-events { min-height: 220px; }
+  .sky-recorder .rec-telemetry > div { padding: 7px 9px; }
+  .sky-recorder .rec-telemetry strong { font-size: 14px; }
+}
+@media (max-height:530px) and (min-width:610px) {
+  .sky-recorder { display: block; }
+  .sky-recorder .rec-content { padding: 8px 12px; }
+  .sky-recorder .rec-header { margin-bottom: 6px; }
+  .sky-recorder h2 { font-size: 23px; }
+  .sky-recorder .rec-map { height: clamp(135px,40vh,212px); }
+  .sky-recorder .rec-plot-title,.sky-recorder .rec-events-head { padding: 5px 10px; }
+  .sky-recorder .rec-log { top: 37px; }
+  .sky-recorder .rec-telemetry > div { padding: 3px 7px; }
+  .sky-recorder .rec-transport { padding: 5px 9px 2px; }
+  .sky-recorder .rec-layout { grid-template-columns: minmax(0,1.55fr) minmax(220px,1fr); }
+}

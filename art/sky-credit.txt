@@ -9,7 +9,9 @@ Island ground photograph: Aerial Grass Rock, Poly Haven. CC0 1.0 Universal.
 https://polyhaven.com/a/aerial_grass_rock
 
 Cannon attack layers: Gunshot Sounds by Vincent Sevedge (Tabasco), copyright 2009.
-Four field recordings were trimmed, filtered, layered and remixed for the game.
+Four field recordings were trimmed and filtered for the transient layer of the cannon.
+New release mechanism, exhaust, jet rush, and cannon burst sources created with Sound.
+Edited and layered as individual triggers for release, ignition, forward travel and shutoff.
 https://opengameart.org/content/gunshot-sounds
 The source page lists CC0. The downloaded archive includes a Creative Commons Attribution 3.0 Unported notice.
 https://creativecommons.org/licenses/by/3.0/
@@ -23,3 +25,4 @@ Jet Flyby, Roshambo40, 2024. https://freesound.org/people/Roshambo40/sounds/7212
 Jet Flyby 2, unfa, 2012. https://freesound.org/people/unfa/sounds/168078/
 https://creativecommons.org/publicdomain/zero/1.0/
 Clips were filtered, crossfaded and layered with original airflow and cockpit sounds.
+A shortened, pitch-shifted section of Jet Flyby also forms part of the missile pass-by.

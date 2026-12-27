@@ -16,12 +16,17 @@ class SkyAudio {
     this.gunIndex=0;
     this.nextRail=-1;
     this.rails=new Map();
+    this.motors=new Map();
+    this.previewTimers=[];
+    this.previewVoices=new Set();
+    this.lastRound=-Infinity;
     this.nextEngine=0;
     this.layers=new Map();
     this.approaches=new Map();
-    this.levels={flight:85,effects:85};
+    this.levels={flight:85,effects:85,weapons:85};
     try{
       const saved=JSON.parse(localStorage.getItem('skyguard-mix'));
+      if(saved&&saved.weapons===undefined)saved.weapons=saved.effects;
       for(const key of Object.keys(this.levels)){
         if(Number.isFinite(saved?.[key]))this.levels[key]=Math.min(100,Math.max(0,saved[key]));
       }
@@ -44,17 +49,24 @@ class SkyAudio {
         const c=this.ctx=new Audio();
         this.master=c.createGain();
         this.master.gain.value=this.muted?0:.82;
-        this.output=c.createDynamicsCompressor();
-        this.output.threshold.value=-8;
-        this.output.knee.value=7;
-        this.output.ratio.value=4;
-        this.output.attack.value=.003;
-        this.output.release.value=.14;
-        this.master.connect(this.output).connect(c.destination);
-        this.flightBus=c.createGain();this.effectsBus=c.createGain();
+        const compressor=c.createDynamicsCompressor();
+        compressor.threshold.value=-8;
+        compressor.knee.value=7;
+        compressor.ratio.value=4;
+        compressor.attack.value=.003;
+        compressor.release.value=.14;
+        // Leave low levels unchanged. Catch coincident ignition, impacts and gun peaks.
+        this.output=c.createWaveShaper();
+        this.output.curve=Float32Array.from({length:4097},(_,i)=>{
+          const v=i/2048-1,x=Math.abs(v);
+          return x<.70?v:Math.sign(v)*(.70+.20*Math.tanh((x-.70)/.20));
+        });
+        this.master.connect(compressor).connect(this.output).connect(c.destination);
+        this.flightBus=c.createGain();this.effectsBus=c.createGain();this.weaponBus=c.createGain();
         this.flightBus.gain.value=this.levels.flight/85;
         this.effectsBus.gain.value=this.levels.effects/85;
-        this.flightBus.connect(this.master);this.effectsBus.connect(this.master);
+        this.weaponBus.gain.value=this.levels.weapons/85;
+        this.flightBus.connect(this.master);this.effectsBus.connect(this.master);this.weaponBus.connect(this.master);
         // One early reflection from the underside of the deck. No feedback into the dry mix.
         const echo=c.createDelay(.25),muffle=c.createBiquadFilter();
         this.reflection=c.createGain();this.reflection.gain.value=0;
@@ -89,7 +101,7 @@ class SkyAudio {
   setLevel(name,value){
     if(!Object.hasOwn(this.levels,name)||!Number.isFinite(value))return;
     this.levels[name]=Math.min(100,Math.max(0,value));
-    const bus=name==='flight'?this.flightBus:this.effectsBus;
+    const bus=name==='flight'?this.flightBus:name==='weapons'?this.weaponBus:this.effectsBus;
     if(bus)bus.gain.setTargetAtTime(this.levels[name]/85,this.ctx.currentTime,.028);
     try{localStorage.setItem('skyguard-mix',JSON.stringify(this.levels));}catch{}
   }
@@ -148,7 +160,7 @@ class SkyAudio {
   }
   toggle() {
     this.muted=!this.muted;this.unlock();
-    if(this.muted){this.quietRadio();for(const v of this.voices)this.stop(v,.012);}
+    if(this.muted){this.quietFlight();for(const v of this.voices)this.stop(v,.012);}
     if(this.ctx)this.master.gain.setTargetAtTime(this.muted?0:.82,this.ctx.currentTime,.013);
     try{localStorage.setItem('skyguard-muted',this.muted?'yes':'no');}catch{}
   }
@@ -171,10 +183,12 @@ class SkyAudio {
   }
 
   quietFlight() {
+    this.stopPreview();
     this.quietRadio();
     for(const voice of this.voices)if(voice.flight)this.stop(voice,.025);
     this.cycleTail=null;this.contact=null;this.last=Object.create(null);
     this.approaches.clear();this.burning=false;
+    this.motors.clear();this.lastRound=-Infinity;this.salvo=null;
     if(this.reflection)this.reflection.gain.setTargetAtTime(0,this.ctx.currentTime,.008);
     for(const layer of this.layers.values())layer.gain.gain.setTargetAtTime(0,this.ctx.currentTime,.011);
     if(this.ctx&&this.engineGain)this.engineGain.gain.setTargetAtTime(0,this.ctx.currentTime,.012);
@@ -188,6 +202,7 @@ class SkyAudio {
     const now=this.ctx.currentTime;
     if(!flying||(!changed&&now<this.nextEngine))return;
     this.nextEngine=now+.05;
+    this.trackMotors(state,now);
     const p=state.player,burn=!!p.boost;
     this.engine.playbackRate.setTargetAtTime(.79+Math.min(220,p.speed)*.0022+(burn?.10:0),now,.18);
     const speed=Math.min(1,Math.max(0,(p.speed-50)/140)),turn=p.turnRate||0;
@@ -224,6 +239,8 @@ class SkyAudio {
     source.onended=()=>{
       for(const node of nodes)node.disconnect();
       this.voices.delete(voice);
+      this.previewVoices.delete(voice);
+      if(this.salvo===voice)this.salvo=null;
       if(this.cycleTail===voice)this.cycleTail=null;
       if(this.contact?.voice===voice)this.contact=null;
     };
@@ -243,21 +260,23 @@ class SkyAudio {
     }
     try{v.source.stop(v.start>now?now:now+fade);}catch{}
   }
-  sample(name,level,{delay=0,rate=1,pan=0,endPan=pan,cutoff=14500,endCutoff=cutoff,sweep=.5,flight=true}={}) {
+  sample(name,level,{delay=0,rate=1,pan=0,endPan=pan,cutoff=14500,endCutoff=cutoff,sweep=.5,flight=true,weapon=false,loop=false}={}) {
     const c=this.ctx,buffer=this.samples.get(name);
     if(!buffer)return null;
     const start=c.currentTime+Math.max(0,delay),src=c.createBufferSource(),amp=c.createGain();
     const filter=c.createBiquadFilter(),stereo=c.createStereoPanner();
-    src.buffer=buffer;src.playbackRate.value=rate;
+    src.buffer=buffer;src.playbackRate.value=rate;src.loop=loop;
     filter.type='lowpass';filter.Q.value=.65;
     filter.frequency.setValueAtTime(cutoff,start);
     if(endCutoff!==cutoff)filter.frequency.exponentialRampToValueAtTime(endCutoff,start+sweep);
     stereo.pan.setValueAtTime(pan,start);
     if(endPan!==pan)stereo.pan.linearRampToValueAtTime(endPan,start+sweep);
     amp.gain.value=level;
-    const bus=name==='air'||name==='flypast'?this.flightBus:this.effectsBus;
+    const bus=weapon?this.weaponBus:name==='air'||name==='flypast'?this.flightBus:this.effectsBus;
     src.connect(filter).connect(stereo).connect(amp).connect(bus);
     const voice=this.track(src,amp,[src,filter,stereo,amp],start,flight);
+    voice.pan=stereo.pan;voice.cutoff=filter.frequency;
+    if(weapon&&!this.active)this.previewVoices.add(voice);
     src.start(start);return voice;
   }
 
@@ -270,32 +289,92 @@ class SkyAudio {
     src.connect(amp).connect(this.effectsBus);
     this.track(src,amp,[src,amp],start,flight);src.start(start);src.stop(start+len+.006);
   }
-  launch(ev) {
+  launch(ev,inside=this.inside) {
     const side=ev.side<0?-1:ev.side>0?1:this.nextRail;
-    this.nextRail=-side;
-    const inside=this.inside;
-    this.sample('latch',inside?.70:.49,{rate:.97+Math.random()*.07,pan:side*(inside?.58:.43),cutoff:inside?4400:8100});
+    if(this.active)this.nextRail=-side;
+    const rate=.96+Math.random()*.08;
+    this.sample('latch',inside?.52:.49,{weapon:true,rate:rate*.91,pan:side*(inside?.48:.68),cutoff:inside?3800:8400});
+    this.sample('rack',inside?.52:.32,{weapon:true,delay:.006,rate:rate*.87,pan:side*.22,cutoff:inside?1350:3200});
     if(ev.projectileId!=null){
       this.rails.set(ev.projectileId,side);
       if(this.rails.size>12)this.rails.delete(this.rails.keys().next().value);
       return;
     }
     const delay=Number.isFinite(ev.igniteAt)?Math.max(0,Math.min(.6,ev.igniteAt)):.15;
-    this.exhaust(side,delay);
+    this.exhaust(side,delay,null,inside);
   }
-  exhaust(side,delay=0) {
-    const inside=this.inside;
-    this.sample('exhaust',inside?.65:1.10,{delay,rate:.975+Math.random()*.055,
-      pan:side*(inside?.48:.78),endPan:side*.06,sweep:.8,
-      cutoff:inside?2900:13600,endCutoff:inside?570:1450});
+  exhaust(side,delay=0,id=null,inside=this.inside) {
+    const rate=.98+Math.random()*.055,pan=side*(inside?.43:.73);
+    const body=this.sample('exhaust',inside?.80:.96,{weapon:true,delay,rate,pan,
+      endPan:side*.06,sweep:.49,cutoff:inside?2500:11400,endCutoff:inside?850:2270});
+    const jet=this.sample('rush',inside?.46:.76,{weapon:true,delay:delay+.016,rate:rate*1.08,
+      pan:side*(inside?.56:.86),endPan:side*.04,sweep:.63,cutoff:inside?2750:12200,endCutoff:inside?1100:4650});
+    if(jet)jet.source.playbackRate.setValueAtTime(rate*1.08,jet.start).exponentialRampToValueAtTime(.84*rate,jet.start+.68);
+    if(!body)return;
+    body.source.playbackRate.setValueAtTime(rate,body.start).exponentialRampToValueAtTime(.83*rate,body.start+.85);
+    if(id!=null)this.motors.set(id,{body,jet,side});
   }
-  cannon(ev) {
-    const inside=this.inside,side=ev.side>0?1:-1;
-    const index=this.gunIndex++%4,rate=.97+Math.random()*.08;
-    this.stop(this.cycleTail,.012);
-    this.sample('gun'+index,inside?.60:.74,{rate,pan:side*(inside?.22:.35),cutoff:inside?2900:11000});
-    this.cycleTail=this.sample('cycle',inside?.31:.17,{delay:.145,rate:rate*.96,
-      pan:side*(inside?.39:.28),cutoff:inside?3700:5900});
+  trackMotors(state,now){
+    if(!this.motors.size||!state.projectiles)return;
+    const p=state.player;
+    for(const [id,{body,jet,side}] of this.motors){
+      const shot=state.projectiles.find(v=>v.id===id);
+      if(!shot||!this.voices.has(body)){
+        this.stop(body,.085);this.stop(jet,.065);this.motors.delete(id);continue;
+      }
+      const dx=shot.x-p.x,dz=shot.z-p.z,d=Math.hypot(dx,dz,shot.y-p.y);
+      const bearing=(dx*Math.cos(p.yaw)+dz*Math.sin(p.yaw))/Math.max(d,1);
+      const pan=Math.max(-.94,Math.min(.94,bearing+side*.41*Math.exp(-d/20)));
+      if(now-body.start>.12){
+        body.pan.cancelScheduledValues(now);
+        body.pan.setTargetAtTime(pan*(this.inside?.52:.92),now,.065);
+      }
+      body.amp.gain.setTargetAtTime((this.inside?.80:.96)/(1+d/265),now,.074);
+      body.cutoff.cancelScheduledValues(now);
+      body.cutoff.setTargetAtTime((this.inside?2500:11400)/(1+d/70),now,.11);
+    }
+  }
+  cannon(ev,inside=this.inside){
+    const now=this.ctx.currentTime,side=ev.side>0?1:-1;
+    const first=now-this.lastRound>.17;
+    this.lastRound=now;
+    if(first)this.gunIndex=0;
+    const rate=.965+Math.random()*.074,index=this.gunIndex++%4;
+    this.stop(this.cycleTail,.009);
+    this.sample('gun'+index,(first?1:.64)*(inside?.87:1),{weapon:true,rate,pan:side*(inside?.13:.28),cutoff:inside?3640:11900});
+    // Only confirmed rounds sustain the recording. The stop time is extended on each shot.
+    if(!first){
+      if(!this.salvo||this.salvo.stopping){
+        this.salvo=this.sample('salvo',0,{weapon:true,loop:true,rate,pan:side*.14,cutoff:inside?2800:10500});
+      }
+      const v=this.salvo;
+      if(v){
+        const g=v.amp.gain;
+        g.cancelScheduledValues(now);
+        g.setTargetAtTime(inside?.57:.70,now,.01);
+        g.setTargetAtTime(0,now+.091,.013);
+        v.source.stop(now+.17);
+      }
+    }
+    this.cycleTail=this.sample('cycle',inside?.175:.11,{weapon:true,delay:.121,rate:rate*.86,
+      pan:side*(inside?.29:.18),cutoff:inside?3300:6200});
+  }
+  stopPreview(){
+    for(const timer of this.previewTimers)clearTimeout(timer);
+    this.previewTimers.length=0;
+    if(!this.previewVoices.size)return;
+    for(const v of this.previewVoices)this.stop(v,.014);
+    this.previewVoices.clear();this.lastRound=-Infinity;this.salvo=null;
+  }
+  preview(kind,inside){
+    this.unlock();
+    if(!this.ctx||this.muted||this.active)return;
+    this.stopPreview();
+    if(kind==='missile'){this.launch({side:-1,igniteAt:.15},inside);return;}
+    this.cannon({side:-1},inside);
+    for(let i=1;i<7;i++)this.previewTimers.push(setTimeout(()=>{
+      if(!this.muted&&!this.active)this.cannon({side:-1},inside);
+    },i*101));
   }
 
   contactSound(kind,ev,now) {
@@ -344,7 +423,7 @@ class SkyAudio {
       case 'missile':this.launch(ev);break;
       case 'ignition':{
         const side=ev.side<0?-1:ev.side>0?1:this.rails.get(ev.projectileId)||1;
-        this.rails.delete(ev.projectileId);this.exhaust(side);break;
+        this.rails.delete(ev.projectileId);this.exhaust(side,0,ev.projectileId);break;
       }
       case 'gun':this.cannon(ev);break;
       case 'hit':case 'kill':case 'impact':this.contactSound(kind,ev,now);break;

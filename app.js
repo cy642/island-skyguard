@@ -129,12 +129,14 @@
     frame=performance.now();updateMode();audio.event('phase');
   }
   function openDialog(id,kicker,title,content){
+    if(panel==='settings')audio.stopPreview();
     if(overlay.hidden)returnFocus=document.activeElement;
     panel=id;overlay.hidden=false;overlay.dataset.panel=id;
     dialog.innerHTML='<div class="modal-top"><span class="modal-kicker">'+kicker+'</span><button data-action="close" aria-label="关闭">'+icon('close')+'</button></div><h2 id="dialogTitle">'+title+'</h2>'+content;
     dialog.focus({preventScroll:true});
   }
   function closeDialog(refocus=true){
+    if(panel==='settings')audio.stopPreview();
     panel='';overlay.hidden=true;dialog.innerHTML='';
     if(refocus&&returnFocus?.isConnected&&!returnFocus.closest('[hidden]'))returnFocus.focus({preventScroll:true});
   }
@@ -147,6 +149,8 @@
     openDialog('settings','FLIGHT CONTROL　/　歼-35A','飞行设置',
       '<label class="comfort-option"><span><strong>防眩晕 · 平稳视角</strong><small>保持地平线水平，加速时固定视野，减弱近处闪光。</small></span><input type="checkbox" id="comfortToggle" '+(flightOptions.comfort?'checked':'')+'></label>'+
       '<div class="mix-row">'+['flight','effects'].map((id,i)=>'<label>'+(i?'动作与提示音':'引擎与环境声')+'<output>'+audio.levels[id]+'%</output><input type="range" data-mix="'+id+'" min="0" max="100" step="5" value="'+audio.levels[id]+'"></label>').join('')+'</div>'+
+      '<div class="mix-row fire-mix"><label>武器发射声<output>'+audio.levels.weapons+'%</output><input type="range" data-mix="weapons" min="0" max="100" step="5" value="'+audio.levels.weapons+'"></label>'+
+      '<div class="audition"><button data-listen="gun">试听机炮</button><button data-listen="missile">试听导弹</button></div></div>'+
       '<div class="quality-row"><label for="renderQuality">实机画质</label><select id="renderQuality"><option value="auto">自适应</option><option value="high">高清优先</option><option value="economy">流畅优先</option></select></div>'+
       '<div class="sensitivity"><label for="mouseSensitivity">鼠标灵敏度</label><output id="gainValue" for="mouseSensitivity">'+flightOptions.sensitivity+'%</output>'+
       '<input id="mouseSensitivity" type="range" min="50" max="150" step="5" value="'+flightOptions.sensitivity+'"></div>'+
@@ -158,6 +162,10 @@
     for(const range of dialog.querySelectorAll('[data-mix]'))range.addEventListener('input',()=>{
       audio.setLevel(range.dataset.mix,Number(range.value));
       range.previousElementSibling.textContent=range.value+'%';
+    });
+    for(const button of dialog.querySelectorAll('[data-listen]'))button.addEventListener('click',()=>{
+      if(audio.muted||!audio.levels.weapons){toast(audio.muted?'当前已静音，请先开启声音':'请调高武器发射声');return;}
+      audio.preview(button.dataset.listen,(paused?game.state.cameraMode:view)==='cockpit');
     });
     $('renderQuality').value=renderQuality;
     $('renderQuality').addEventListener('change',e=>setRenderQuality(e.target.value));
@@ -300,6 +308,8 @@
   function hangar(){audio.quietRadio();game.setMode('menu');resetInput();closeDialog(false);updateMode();}
   function updateMode(){
     const s=game.state,m=s.mode;if(lastMode===m)return;
+    // A hidden tab can suspend the next animation frame before it silences the mix.
+    if(m!=='playing'&&audio.active)audio.update(s);
     lastMode=m;menu.hidden=m!=='menu';hud.hidden=m!=='playing';world.hidden=m==='menu';
     if(m==='command')command.show();else if(!$('commandPanel').hidden)command.hide();
     if(m==='menu'){
@@ -473,7 +483,7 @@
       case 'launch':case 'predeploy':case 'training':case 'checkpoint':requestStart(a);break;
       case 'replace-save':start(pendingStart);break;
       case 'settings':flightSettings();break;
-      case 'reset-flight-options':flightOptions.comfort=true;flightOptions.sensitivity=90;audio.setLevel('flight',85);audio.setLevel('effects',85);setRenderQuality('auto');saveFlightOptions();flightSettings();break;
+      case 'reset-flight-options':flightOptions.comfort=true;flightOptions.sensitivity=90;for(const name of Object.keys(audio.levels))audio.setLevel(name,85);setRenderQuality('auto');saveFlightOptions();flightSettings();break;
       case 'reverse':if(s.mode==='playing')director.reverse(s.player);break;
       case 'level':if(s.mode==='paused')action('resume');if(s.mode==='playing')director.level();break;
       case 'brief':brief();break;
@@ -545,6 +555,7 @@
   });
   document.addEventListener('keyup',e=>{pressed.delete(e.code);inspectKeys.delete(e.code);});
   function autoPause(){
+    audio.stopPreview();
     inspectKeys.clear();orbitFingers.clear();
     if(game.state.mode==='playing'){game.setMode('paused');updateMode();pauseMenu();}
     resetInput();

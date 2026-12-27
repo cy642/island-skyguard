@@ -60,6 +60,19 @@
 .mix-row label{display:grid;grid-template-columns:1fr auto;font-size:.87rem;gap:5px;align-items:center}
 .mix-row output{font:600 .88rem var(--mono);color:var(--gold)}
 .mix-row input{grid-column:1/-1;min-width:0;width:100%;accent-color:var(--gold);margin:0;height:23px}
+.audition{display:flex;align-items:center;gap:8px}
+.audition button{flex:1;white-space:nowrap;padding:9px 2px;font-size:.82rem;background:#153642;color:#ffe2ab;border:1px solid #719098;border-radius:3px}
+.audition button:hover,.audition button:focus-visible{background:#234e5b;border-color:#ffce8c}
+.audition button:active{color:#0e2332;background:#ffce8c}
+@media(min-width:621px) and (max-height:870px){
+  #overlay[data-panel=settings] #dialog{padding:18px 26px;width:min(660px,94vw)}
+  #overlay[data-panel=settings] h2{font-size:28px;margin:5px 0 2px}
+  #overlay[data-panel=settings] :is(.comfort-option,.sensitivity,.quality-row){padding-block:8px}
+  #overlay[data-panel=settings] .mix-row{padding-block:8px 5px}
+  #overlay[data-panel=settings] :is(.key-grid,.button-row,.practice){margin-top:9px}
+  #overlay[data-panel=settings] .settings-note{margin:5px 0}
+}
+@media(max-width:520px){.audition{gap:4px}.audition button{font-size:.7rem}.mix-row.fire-mix{grid-template-columns:minmax(0,1fr) minmax(111px,1fr);gap:8px}.fire-mix label{min-width:0}}
 @media(max-width:1160px){
   #hud .hudbtn{padding-inline:7px}
   #hud .hudbtn kbd{display:none}

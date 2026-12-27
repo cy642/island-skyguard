@@ -10,6 +10,7 @@ class FlightHUD {
       if(i===0)this.coast.moveTo(pt.x,pt.z);else this.coast.lineTo(pt.x,pt.z);
     }
     this.coast.closePath();
+    SkyIsland.traceIslands(this.coast);
     this.damage=0;this.hit=0;this.nextText=0;
     this.ids={};
     for(const id of ['phaseCode','missionName','missionText','missionExtra','missionFill','radarCount','hpBar','hpVal','enBar','enVal','heatBar','heatVal','missileText','evadeText','islandVal','radio','speaker','radioText','hudHelp'])this.ids[id]=document.getElementById(id);
@@ -17,6 +18,7 @@ class FlightHUD {
   refresh(s) {
     const p=s.player,d=this.ids;
     d.phaseCode.textContent=s.freeFlight?'训练空域 · 自由巡航':'联战 '+(s.tour.length+1)+'/3　·　'+s.operationName+'　/　'+String(s.phase).padStart(2,'0');
+    if(s.survey)d.phaseCode.textContent='群岛航拍　/　'+s.score+' 分';
     d.missionName.textContent=s.phaseName;
     d.missionText.textContent=s.objective;
     d.missionExtra.textContent=[s.secondaryStatus,s.phaseGoal?'目标 '+s.phaseProgress+' / '+s.phaseGoal:''].filter(Boolean).join('　·　');
@@ -43,10 +45,17 @@ class FlightHUD {
   drawRadar(s){
     const r=this.r,p=s.player,c=94,rad=82;
     r.clearRect(0,0,188,188);r.save();r.translate(c,c);r.beginPath();r.arc(0,0,rad,0,Math.PI*2);r.fillStyle='#0b222b';r.fill();r.clip();
-    const scale=rad/Math.max(1200,Math.hypot(p.x,p.z)+130);
-    r.save();r.scale(scale,scale);r.strokeStyle='#6d968b';r.fillStyle='#345b52';r.lineWidth=1/scale;r.fill(this.coast);r.stroke(this.coast);r.restore();
+    const pin=s.waypoint;
+    const scale=rad/Math.max(s.survey?2200:1200,Math.hypot(p.x,p.z)+130,pin?Math.hypot(pin.x,pin.z)+145:0);
+    r.save();r.scale(scale,scale);r.strokeStyle='#6d968b';r.fillStyle='#345b52';r.lineWidth=1/scale;r.fill(this.coast,'evenodd');r.stroke(this.coast);
+    r.fillStyle='#c9b88a';r.fillRect(-1390,-395,40,790);r.restore();
     for(const v of [rad*.33,rad*.66,rad-1]){r.beginPath();r.arc(0,0,v,0,Math.PI*2);r.strokeStyle='#8abfb330';r.stroke();}
     r.beginPath();r.moveTo(-rad,0);r.lineTo(rad,0);r.moveTo(0,-rad);r.lineTo(0,rad);r.stroke();
+    if(pin){
+      r.save();r.strokeStyle='#ffd07e';r.setLineDash([3,3]);r.beginPath();r.moveTo(p.x*scale,p.z*scale);
+      r.lineTo(pin.x*scale,pin.z*scale);r.stroke();r.setLineDash([]);r.lineWidth=2;
+      r.beginPath();r.arc(pin.x*scale,pin.z*scale,4,0,Math.PI*2);r.stroke();r.restore();
+    }
     const angle=s.elapsed*.9;r.beginPath();r.moveTo(0,0);r.arc(0,0,rad,angle-.15,angle);r.closePath();r.fillStyle='#83d3b81b';r.fill();
     for(const sec of s.sectors){r.fillStyle=sec.lost?'#a67469':sec.threat>0?'#f6c273':'#9cccbf';r.fillRect(sec.x*scale-2,sec.z*scale-2,4,4);}
     if(s.rescue?.active){
@@ -174,5 +183,6 @@ class FlightHUD {
     if(note){c.fillStyle=p.overheated||damaged?coral:mint;c.fillText(note,instrumentX,statusY+(assist?17:0));}
     c.restore();
     if(s.race)SkySortie.raceHUD(s,scene,c,w,h);
+    if(s.waypoint||s.survey)SkyAtlas.paint(s,scene,c,w,h);
   }
 }

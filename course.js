@@ -31,6 +31,18 @@
         [372,91,-563],[293,61,-867],[-32,80,-994],[-345,114,-820],[-515,161,-482],
         [-396,193,-171],[-112,152,52],[40,117,418],[27,81,803]
       ]
+    },
+    {
+      id:'strait', name:'双岬穿桥', type:'群岛长线', gold:54, silver:73, radius:53,
+      intro:'从双岬大桥下穿过，翻越中央山脊，掠过风机后冲向月牙环礁。',
+      points:[
+        [-2160,35,0],[-1760,35,0,27],[-1370,35,0,18],[-1040,45,0,34],
+        [-709,91,-104],[-420,153,-205],[-130,162,-213],[176,141,-119],
+        [467,115,93],[706,96,285],[1000,111,344],[1270,164,230],[1510,174,35],
+        [1820,155,-17],[2078,118,158],[2123,96,484],[1902,77,739],
+        [1590,70,803],[1237,86,827],[943,116,1002],[674,150,1216],
+        [378,159,1426],[35,111,1560]
+      ]
     }
   ];
   const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
@@ -39,7 +51,7 @@
     return course.points.slice(1).map(([x,y,z],i)=>{
       const a=course.points[i], b=course.points[Math.min(i+2,course.points.length-1)];
       const yaw=Math.atan2(b[0]-a[0],a[2]-b[2]);
-      return {x,y,z,yaw,nx:Math.sin(yaw),nz:-Math.cos(yaw),r:course.radius};
+      return {x,y,z,yaw,nx:Math.sin(yaw),nz:-Math.cos(yaw),r:course.points[i+1][3]??course.radius};
     });
   }
   function clock(seconds){

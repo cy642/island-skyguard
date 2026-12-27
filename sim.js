@@ -23,7 +23,7 @@
   }
   const ground = (x,z) => root.SkyCollision?.ground(x,z) ?? root.SkyIsland?.worldHeight?.(x,z) ?? root.SkyScene?.groundHeight?.(x,z)
     ?? 17*Math.max(0,1-(x/530)**2-(z/360)**2);
-  const surface=(x,z,r=0)=>root.SkyCollision?.surface(x,z,r)??ground(x,z);
+  const surface=(x,z,r=0,ceiling=Infinity)=>root.SkyCollision?.surface(x,z,r,ceiling)??ground(x,z);
   const pose=a=>({x:a.x,y:a.y,z:a.z,yaw:a.yaw||0,pitch:a.pitch||0,roll:a.roll||0});
   const lerp=(a,b,t)=>a+(b-a)*t;
   function pointAt(a,b,t){return {x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),z:lerp(a.z,b.z,t)};}
@@ -79,8 +79,8 @@
       const p=next[i],q=previous[i],r=p.r;
       const t=worldSweep(q,p,r);
       if(t!==null){first=Math.min(first,t);const hit=pointAt(q,p,t);
-        lift=Math.max(lift,surface(hit.x,hit.z,r)+r+.28-hit.y);}
-      lift=Math.max(lift,surface(p.x,p.z,r)+r+.28-p.y);
+        lift=Math.max(lift,surface(hit.x,hit.z,r,hit.y+r+.01)+r+.28-hit.y);}
+      lift=Math.max(lift,surface(p.x,p.z,r,p.y+r)+r+.28-p.y);
       for(const ship of nearby){
         for(const fraction of [0,.5,1]){
           const sample=pointAt(q,p,fraction),top=shipTop(ship,sample.x,sample.z,r);
@@ -99,7 +99,7 @@
     // center remains still. Resolve the actual final attitude as well.
     let remaining=0;
     for(const p of supports(a)){
-      let top=surface(p.x,p.z,p.r);
+      let top=surface(p.x,p.z,p.r,p.y+p.r);
       for(const ship of nearby)top=Math.max(top,shipTop(ship,p.x,p.z,p.r));
       remaining=Math.max(remaining,top+p.r+.28-p.y);
     }
@@ -357,6 +357,11 @@
     startCourse(index) {
       this.events=[];
       this.state=root.SkyRush.create(initialState("rookie"),index);
+      return this.state;
+    }
+    startSurvey(index){
+      this.events=[];
+      this.state=root.SkyAtlas.start(initialState("rookie"),index);
       return this.state;
     }
     startFreeFlight() {
@@ -902,6 +907,11 @@
       s.elapsed+=dt;s.phaseTime+=dt;s.warningClock=Math.max(0,s.warningClock-dt);s.clockSinceDamage+=dt;
       if(s.notice&&(s.notice.time-=dt)<=0)s.notice=null;
       if(s.radio&&(s.radio.time-=dt)<=0)s.radio=null;
+      if(s.survey){
+        this.fly(dt,input);
+        s.effects=s.effects.filter(e=>(e.life-=dt)>0);
+        return;
+      }
       while(s.scheduled.length&&s.scheduled[0][0]<=s.phaseTime){
         const next=s.scheduled.shift();
         this.spawn(...next.slice(1));
@@ -968,10 +978,11 @@
       p.yaw+=p.turnRate*dt;p.pitch=clamp(p.pitch+p.pitchRate*dt,-0.93,0.95);
       if(!pitch)p.pitch*=Math.exp(-dt*0.48);
       const radius=Math.hypot(p.x,p.z);
-      if(radius>1720){
+      const boundary=s.freeFlight?2700:2230;
+      if(radius>boundary){
         const returnYaw=Math.atan2(-p.x,p.z);
-        p.yaw+=clamp(angleDiff(returnYaw,p.yaw),-2.5*dt,2.5*dt)*clamp((radius-1720)/320,0,1);
-        if(!s.notice&&radius>1800)this.tell("接近空域边缘 · 正在引导返航","info",3);
+        p.yaw+=clamp(angleDiff(returnYaw,p.yaw),-2.5*dt,2.5*dt)*clamp((radius-boundary)/320,0,1);
+        if(!s.notice&&radius>boundary+80)this.tell("接近空域边缘 · 正在引导返航","info",3);
       }
       // Bank follows the turn the aircraft is actually making through a reversal.
       const normalBank=-clamp(p.turnRate/handling,-1,1)*(p.boost?0.94:0.78);

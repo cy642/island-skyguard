@@ -95,7 +95,7 @@
     }
     return y;
   }
-  function surface(x,z,radius=0){
+  function surface(x,z,radius=0,ceiling=Infinity){
     const r=Math.max(0,radius);
     let y=ground(x,z);
     if(r>0){
@@ -105,7 +105,7 @@
       else y=Math.max(y,fieldTop(x,z,r));
     }
     visit(solids,x-r,z-r,x+r,z+r,s=>{
-      if(s.top>y&&footprint(s,x,z,r))y=s.top;
+      if(s.bottom<=ceiling&&s.top>y&&footprint(s,x,z,r))y=s.top;
     });
     return y;
   }

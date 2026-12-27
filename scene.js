@@ -657,7 +657,8 @@ function groundMaterial() {
 }
 
 function terrainMesh(scene,cx,cz,rx,rz,remote,seed,lowCost) {
-  const rng=randomStream(seed), rings=remote?(lowCost?12:31):(lowCost?37:77), segments=remote?(lowCost?44:100):(lowCost?98:214);
+  const detailed=seed>=412&&seed<=417;
+  const rng=randomStream(seed), rings=remote?(lowCost?15:detailed?38:26):(lowCost?37:77), segments=remote?(lowCost?52:detailed?116:86):(lowCost?98:214);
   const positions=[], colors=[],indices=[],types=[];
   const beach=new T.Color(0xb2a380), grass=new T.Color(0x738052), forest=new T.Color(0x2c4839), stone=new T.Color(0x918b78);
   const wetStone=new T.Color(0x646e6f), c=new T.Color();
@@ -679,11 +680,12 @@ function terrainMesh(scene,cx,cz,rx,rz,remote,seed,lowCost) {
       const x=cx+rx*Math.cos(a)*f,z=cz+rz*Math.sin(a)*f,h=hfn(x,z);
       positions.push(x,h,z);
       const patch=clamp(Math.sin(x*.018+Math.cos(z*.024)*1.23)*.24+Math.cos(z*.031+x*.016)*.31+.48,0,1);
-      const canopy=!remote&&island?.forest?clamp(island.forest(x,z),0,1):patch;
+      const canopy=!remote&&island?.forest?clamp(island.forest(x,z),0,1):seed===417?.43+.55*patch:patch;
       const step=remote?10:5,dx=(hfn(x+step,z)-hfn(x-step,z))/(2*step),dz=(hfn(x,z+step)-hfn(x,z-step))/(2*step);
       const slope=Math.hypot(dx,dz),coast=smooth(.78,.99,e);
-      const rock=clamp(smooth(.31,1.02,slope)*(1-canopy*.30)+coast*smooth(.18,.68,slope)*.68,0,1);
-      const shore=smooth(.91,.999,e)*(1-smooth(2.1,9,h))*(1-smooth(.16,.7,slope)*.82);
+      const rock=seed===417?smooth(.57,1.42,slope)*(.96-.35*canopy):
+        clamp(smooth(.31,1.02,slope)*(1-canopy*.30)+coast*smooth(.18,.68,slope)*.68,0,1);
+      const shore=(seed===417?1:smooth(.91,.999,e))*(1-smooth(2.1,9,h))*(1-smooth(.16,.7,slope)*.82);
       let obstruction=-1;
       for(const d of shadowSamples)obstruction=Math.max(obstruction,(hfn(x+sx*d,z+sz*d)-h)/d-elevation);
       const shadow=smooth(-.16,.22,obstruction);
@@ -701,7 +703,7 @@ function terrainMesh(scene,cx,cz,rx,rz,remote,seed,lowCost) {
   geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.setAttribute('landType',new T.Float32BufferAttribute(types,3));geom.setIndex(indices);geom.computeVertexNormals();
   window.SkyCollision?.addTerrainMesh(geom);
   obj(scene,geom,groundMaterial());
-  if(!remote)return; // The main island's bathymetry and breaking waves are shaded by the ocean itself.
+  if(!remote||seed>=412)return;
   // The lagoon changes from pale sand to deep blue before merging into open water.
   const reefP=[], reefC=[], reefA=[], reefI=[];
   const reefColors=[0x8da697,0x72aa9c,0x357f80,0x255e6b,0x1b4655].map(n=>new T.Color(n));
@@ -982,6 +984,27 @@ function environment(scene,lowCost) {
     foliageTint.r*=1-hidden*.48;foliageTint.g*=1-hidden*.37;foliageTint.b*=1-hidden*.24;
     crowns.push([dummy.matrix.clone(),foliageTint,height,root,width,h]);
   }
+  for(const part of distant){
+    if(part.seed<412||part.seed>417)continue;
+    // Keep the mainland's obstacle layout independent of each island's foliage budget.
+    const scatter=randomStream(28013+part.seed);
+    const atoll=part.seed===417;
+    for(let j=0;j<(atoll?(lowCost?1320:4650):(lowCost?470:1950));j++){
+      const u=scatter()*2-1,v=scatter()*2-1;
+      if(Math.hypot(u,v)>.97)continue;
+      if(part.seed<=413&&Math.abs(u)<.58&&Math.abs(v)<.49)continue;
+      if(part.seed===414&&Math.hypot(u,v)<.36)continue;
+      if(part.seed===415&&Math.abs(v)<.50)continue;
+      const x=part.x+part.rx*u,z=part.z+part.rz*v;
+      const root=window.SkyCollision.ground(x,z);
+      if(root<(atoll?6:4)||root>170||Math.sin(u*12+part.seed)*Math.cos(v*9)<-.32)continue;
+      const height=(6+scatter()*8)*(atoll?.79:1),width=height*(.94+scatter()*.51);
+      dummy.position.set(x,root+height*.41,z);dummy.rotation.set(0,scatter()*TAU,0);dummy.scale.set(width,height,width);dummy.updateMatrix();
+      const shade=greens[Math.floor(scatter()*greens.length)].clone().multiplyScalar(.72+scatter()*.25);
+      crowns.push([dummy.matrix.clone(),shade,height,root,width,root]);
+      window.SkyCollision.addColumn(x,z,width*.36,root+height*.88,root);
+    }
+  }
   const leaves=new T.InstancedMesh(treeCards(lowCost),treeMaterial(),crowns.length);leaves.name='coastal-woodland';
   crowns.forEach(([matrix,color],i)=>{leaves.setMatrixAt(i,matrix);leaves.setColorAt(i,color);});scene.add(leaves);
   {
@@ -1094,6 +1117,7 @@ function ocean(scene, map,sky) {
  map.anisotropy=Math.max(map.anisotropy,6);
  const uniforms=Object.assign(T.UniformsUtils.clone(T.UniformsLib.lights),{clock:{value:0},ripples:{value:map},swells:{value:swellTexture()},coastDepth:{value:coastDepthTexture()},skyMap:{value:sky},sunDir:{value:coastSun()},horizonTint:{value:new T.Color(window.SkyLighting?.horizon||'#94acba')}});
  uniforms.stormStrength={value:0};
+ uniforms.outerShelf={value:window.SkyLandmarks.shelfTexture(T)};
  const material=new T.ShaderMaterial({uniforms,lights:true,vertexShader:`
  #include <shadowmap_pars_vertex>
  varying vec3 wpos;
@@ -1104,7 +1128,7 @@ function ocean(scene, map,sky) {
  }`,
  fragmentShader:`
  precision highp float;
- uniform float clock,stormStrength;uniform sampler2D ripples;uniform sampler2D swells;uniform sampler2D skyMap;uniform sampler2D coastDepth;uniform vec3 sunDir,horizonTint;
+ uniform float clock,stormStrength;uniform sampler2D ripples;uniform sampler2D swells;uniform sampler2D skyMap;uniform sampler2D coastDepth,outerShelf;uniform vec3 sunDir,horizonTint;
  #include <common>
  #include <packing>
  #include <shadowmap_pars_fragment>
@@ -1150,6 +1174,27 @@ function ocean(scene, map,sky) {
     foamLight=.74+.25*(1.-shadow);
    }
    vec3 reflected=mix(sky*vec3(.62,.74,.82),horizonTint*vec3(.42,.61,.72),.42);
+   vec2 reef=(q-vec2(35.,1560.))/vec2(462.,318.);
+   float lagoon=1.-smoothstep(.36,.76,length(reef)+.04*fetch.b+.025*crossSea.b);
+   vec3 sand=mix(vec3(.006,.14,.165),vec3(.035,.37,.30),.50+.23*swell.r+.12*crossSea.b);
+   body=mix(body,sand,lagoon);
+   float shoreDist=texture2D(outerShelf,q/5120.+.500390625).r*127.5;
+   if(shoreDist<121.){
+     float shelf=1.-smoothstep(2.,85.,shoreDist+17.*fetch.r+8.*swell.b);
+     vec3 floorColor=mix(vec3(.018,.13,.14),vec3(.074,.44,.32),clamp(.48+.38*fetch.b+.25*swell.r,0.,1.));
+     body=mix(body,floorColor,shelf*.87);
+     float crest=shoreDist+3.2*swell.b+2.7*crossSea.r+1.6*sin(t*.91+fetch.b);
+     float spray=clamp(.52+.34*swell.g+.31*crossSea.b+.21*capillary.x,0.,1.);
+     foam=(1.-smoothstep(2.,12.,abs(crest-4.)))*spray+
+       (1.-smoothstep(.7,4.,abs(crest-16.)))*spray*spray*.68;
+     foamLight=.88;
+   }
+   if(abs(q.x+1370.)<250.&&abs(q.y)<640.){
+     float z=q.y+sunDir.z*54./sunDir.y;
+     float h=57.-38.*pow(min(abs(z)*.0025,1.),2.5);
+     float deckShadow=(1.-smoothstep(10.,19.,abs(q.x+1370.+h*sunDir.x/sunDir.y)))*(1.-smoothstep(310.,412.,abs(z)));
+     body*=1.-deckShadow*.43;
+   }
    vec3 c=mix(body,reflected,f);
    float alignment=max(0.,dot(reflect(-sunDir,N),V));
    vec2 sunAxis=normalize(sunDir.xz),crossAxis=vec2(-sunAxis.y,sunAxis.x);
@@ -1788,6 +1833,7 @@ function SkyScene(canvas) {
  ripples.colorSpace=T.NoColorSpace;ripples.wrapS=ripples.wrapT=T.RepeatWrapping;ripples.anisotropy=2;
  window.SkyCollision?.reset();
  const sea=ocean(scene,ripples,sky);environment(scene,software);
+ const archipelago=window.SkyLandmarks.build(T,scene,software);
  const horizon=scene.userData.horizonUniforms;
  const overcast=loader.load(window.SkyArt.sky);
  overcast.mapping=T.EquirectangularReflectionMapping;overcast.colorSpace=T.SRGBColorSpace;
@@ -2008,7 +2054,7 @@ function SkyScene(canvas) {
    }
    cockpit.camera.aspect=w/h;cockpit.camera.updateProjectionMatrix();
   }
-  model.visible=!cockpitView&&!ownAirframeTooClose;sortiePylons.visible=!state.race&&!(menu&&inspecting);
+  model.visible=!cockpitView&&!ownAirframeTooClose;sortiePylons.visible=!state.race&&!state.survey&&!(menu&&inspecting);
   for(const en of engineGlows){const k=(p.boost?3.9:.76)*(1+.08*Math.sin(clock*32));en.plume.scale.set(1,1,k);en.plume.position.z=k*.50;en.lamp.material.opacity=p.boost?.84:.21;}
   if(snap){for(const path of trailPos)path.length=0;}
   camera.updateMatrixWorld();weapons.update(state,clock);updateTrails(p,!menu&&model.visible&&(p.boost||Math.abs(p.roll)>.31),moving?dt:0);
@@ -2027,11 +2073,12 @@ function SkyScene(canvas) {
   hemi.intensity=storm?.67:day?.89:.57;sun.intensity=storm?1.9-1.37*blend:day?2.47:2.72;
   sun.color.setHex(storm?0xb7cfef:day?0xfff1db:0xffdcad);
   courseWorld.update(state);
+  archipelago.update(clock);
   camera.updateMatrixWorld();airframeShadow?.update(dt);renderer.clear();renderer.render(scene,camera);
   if(cockpitView&&!state.cockpitOverlayReady){cockpit.paint(p,clock);renderer.clearDepth();renderer.render(cockpit.scene,cockpit.camera);}
   formerMode=state.mode;formerCamera=viewKey;formerPlayer=p;formerPhase=cameraPhase;cameraInit=true;endFrame=moving;
  };
- this.dispose=()=>{courseWorld.dispose();airframeShadow?.dispose();radiance?.dispose();sky.dispose();overcast.dispose();renderer.dispose();};
+ this.dispose=()=>{courseWorld.dispose();airframeShadow?.dispose();radiance?.dispose();sky.dispose();overcast.dispose();sea.uniforms.outerShelf.value.dispose();renderer.dispose();};
 }
 SkyScene.groundHeight=groundHeight;
 window.SkyScene=SkyScene;

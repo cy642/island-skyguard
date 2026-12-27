@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="command.css">
   <link rel="stylesheet" href="recorder.css">
   <link rel="stylesheet" href="sortie.css">
+  <link rel="stylesheet" href="atlas.css">
 </head>
 <body>
 <main id="game">
@@ -27,7 +28,7 @@
       <h1>远海防线</h1>
       <div class="eyebrow"><i></i><b id="sortieName">岬湾岛防卫战</b><button data-action="brief">任务简报 ↗</button></div>
       <p class="premise">七国军演突然转为攻岛行动。驾驶战机升空，调动岛上守军，守住岬湾岛的最后一道防线。</p>
-      <div class="choices"><button id="launch" class="btn main-btn" data-action="launch"><i data-icon="wing"></i><b>立即出击</b></button><button class="btn alt-btn" data-action="courses"><i data-icon="course"></i>穿门竞速</button></div>
+      <div class="choices"><button id="launch" class="btn main-btn" data-action="launch"><i data-icon="wing"></i><b>立即出击</b></button><button class="btn alt-btn" data-action="atlas"><i data-icon="camera"></i>群岛航拍</button><button class="btn alt-btn" data-action="courses"><i data-icon="course"></i>穿门竞速</button></div>
       <div class="sortie-options"><label for="difficulty">难度</label><select id="difficulty" aria-label="战役难度"><option value="rookie">新兵</option><option value="standard" selected>标准</option><option value="ace">王牌</option></select><span class="opt-rule"></span><button data-action="predeploy">战前部署</button><button data-action="training">自由试飞</button><button data-action="manual">飞行手册</button></div>
       <div class="saved-sortie"><button id="resumeSave" data-action="checkpoint" hidden>继续检查点 →</button><button id="historyBtn" data-action="replay" hidden>航迹回放 ↗</button></div>
     </div>
@@ -41,6 +42,8 @@
   </section>
   <section id="hud" hidden aria-label="飞行仪表">
     <canvas id="sights" aria-hidden="true"></canvas>
+    <button id="shutter" data-action="shutter"><i data-icon="camera"></i>拍照 <kbd>F</kbd></button>
+    <div id="photoPreview" hidden><img alt="刚拍下的照片"><span></span></div>
     <div id="courseHud" hidden>
       <div class="course-clock"><span id="courseName"></span><strong id="raceTime"></strong><span id="courseRecord"></span><div class="course-track" id="courseTrack"></div></div>
       <canvas id="routeMap" width="370" height="296" aria-label="竞速航线"></canvas>
@@ -49,7 +52,7 @@
     </div>
     <button id="quickDispatch" data-action="dispatch"><i data-icon="radio"></i>快速增援 <span id="supplyCount"></span><kbd>T</kbd></button>
     <div class="mission hudpanel"><div class="overline"><span class="activeled"></span><span id="phaseCode">行动阶段 01 / 03</span></div><b id="missionName"></b><span id="missionText"></span><small id="missionExtra"></small><small id="escortNote" hidden></small><div class="mission-prog"><i id="missionFill"></i></div></div>
-    <div class="hud-actions"><button class="hudbtn" data-action="camera" aria-label="切换座舱与追尾视角" title="切换视角 V"><i data-icon="eye"></i></button><button data-action="wing" class="hudbtn" aria-label="僚机指令"><i data-icon="wing"></i><span>僚机</span><kbd>G</kbd></button><button data-action="command" class="hudbtn"><i data-icon="layers"></i><span>岛防指挥</span><kbd>M</kbd></button><button class="hudbtn" data-action="pause" aria-label="暂停"><i data-icon="pause"></i></button></div>
+    <div class="hud-actions"><button class="hudbtn" data-action="atlas" title="群岛航图 N" aria-label="群岛航图"><i data-icon="course"></i><span>航图</span><kbd>N</kbd></button><button class="hudbtn" data-action="camera" aria-label="切换座舱与追尾视角" title="切换视角 V"><i data-icon="eye"></i></button><button data-action="wing" class="hudbtn" aria-label="僚机指令"><i data-icon="wing"></i><span>僚机</span><kbd>G</kbd></button><button data-action="command" class="hudbtn"><i data-icon="layers"></i><span>岛防指挥</span><kbd>M</kbd></button><button class="hudbtn" data-action="pause" aria-label="暂停"><i data-icon="pause"></i></button></div>
     <div class="radar-box"><canvas id="radar" width="188" height="188" aria-label="战区雷达"></canvas><div><span>岬湾雷达</span><b id="radarCount"></b></div></div>
     <div class="instruments hudpanel"><div class="gauge-line"><b>机体</b><div class="gauge"><i id="hpBar"></i></div><strong id="hpVal"></strong></div><div class="gauge-line"><b>储能</b><div class="gauge"><i id="enBar"></i></div><strong id="enVal"></strong></div><div class="gauge-line"><b>炮温</b><div class="gauge"><i id="heatBar"></i></div><strong id="heatVal"></strong></div><div class="weapon-row"><i data-icon="missile"></i><b id="missileText"></b><span id="evadeText"></span></div><div class="island-line"><span>全岛完整度</span><b id="islandVal"></b></div></div>
     <div class="radio" id="radio" hidden><span><i data-icon="radio"></i><b id="speaker"></b></span><p id="radioText"></p></div>
@@ -67,6 +70,6 @@
   <div id="toast" class="toast" role="status" hidden></div>
   <noscript>请启用 JavaScript 以启动游戏。</noscript>
 </main>
-<script defer src="vendor/three.min.js"></script><script defer src="geography.js"></script><script defer src="collision.js"></script><script defer src="course.js"></script><script defer src="sim.js"></script><script defer src="art/environment.js"></script><script defer src="art/ground-map.js"></script><script defer src="art/coastal-surfaces.js"></script><script defer src="art/coastal-trees.js"></script><script defer src="island-sites.js"></script><script defer src="art/airframe-paint.js"></script><script defer src="art/evening-light.js"></script><script defer src="lighting.js"></script><script defer src="airframe-shadow.js"></script><script defer src="flight-world.js"></script><script defer src="scene.js"></script><script defer src="chart-terrain.js"></script><script defer src="command.js"></script><script defer src="recorder.js"></script><script defer src="art/air-audio.js"></script><script defer src="audio.js"></script><script defer src="cockpit.js"></script><script defer src="hud.js"></script><script defer src="flight-controls.js"></script><script defer src="sortie.js"></script><script defer src="app.js"></script>
+<script defer src="vendor/three.min.js"></script><script defer src="geography.js"></script><script defer src="collision.js"></script><script defer src="course.js"></script><script defer src="sim.js"></script><script defer src="art/environment.js"></script><script defer src="art/ground-map.js"></script><script defer src="art/coastal-surfaces.js"></script><script defer src="art/coastal-trees.js"></script><script defer src="island-sites.js"></script><script defer src="art/airframe-paint.js"></script><script defer src="art/evening-light.js"></script><script defer src="lighting.js"></script><script defer src="airframe-shadow.js"></script><script defer src="flight-world.js"></script><script defer src="landmarks.js"></script><script defer src="scene.js"></script><script defer src="chart-terrain.js"></script><script defer src="command.js"></script><script defer src="recorder.js"></script><script defer src="art/air-audio.js"></script><script defer src="art/flight-sound.js"></script><script defer src="audio.js"></script><script defer src="cockpit.js"></script><script defer src="hud.js"></script><script defer src="flight-controls.js"></script><script defer src="sortie.js"></script><script defer src="atlas.js"></script><script defer src="app.js"></script>
 </body>
 </html>

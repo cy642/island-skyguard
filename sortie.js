@@ -9,6 +9,8 @@
     if(i===0)coast.moveTo(point.x,point.z);else coast.lineTo(point.x,point.z);
   }
   coast.closePath();
+  const outer=new Path2D();
+  SkyIsland.traceIslands(outer);
   function drawMap(canvas,course,index=0,player=null){
     const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
     c.save();c.clearRect(0,0,w,h);
@@ -22,6 +24,9 @@
     const k=Math.min((w-38)/(right-left),(h-38)/(bottom-top));
     c.translate(w/2-(right+left)*.5*k,h/2-(bottom+top)*.5*k);c.scale(k,k);
     c.fillStyle='#34554e';c.strokeStyle='#85b4a5';c.lineWidth=1.6/k;c.fill(coast);c.stroke(coast);
+    c.fill(outer,'evenodd');c.stroke(outer);
+    c.fillStyle='#d9d0ad';c.fillRect(-1381,-391,22,782);
+    for(const [x,z] of SkyIsland.windFarm)c.fillRect(x-10,z-10,20,20);
     for(const scale of [.79,.56,.33]){
       c.save();c.scale(scale,scale);c.strokeStyle='#83b2a63b';c.stroke(coast);c.restore();
     }

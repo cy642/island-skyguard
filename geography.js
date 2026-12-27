@@ -104,11 +104,45 @@
     return ease(.19,.76,woods)*ease(.963,.84,edge)*Math.min(1,airfield)*settlement;
   }
   const offshore=[[-1690,-1110,375,260,114,81],[1180,-1800,610,365,185,123],[-3150,680,520,420,151,29],
-    [2600,830,355,270,96,77],[120,-3270,420,238,137,69]].map(([x,z,rx,rz,h,seed])=>({x,z,rx,rz,h,seed}));
+    [2600,830,355,270,96,77],[120,-3270,420,238,137,69],
+    [-1370,-465,236,226,114,412],[-1370,462,237,221,86,413],
+    [-112,-1610,465,306,221,414],[1460,-427,235,154,63,415],
+    [1660,-711,146,111,42,416],[35,1560,462,318,89,417],
+    [-449,1342,76,66,39,418],[499,1770,113,69,37,419]
+  ].map(([x,z,rx,rz,h,seed])=>({x,z,rx,rz,h,seed}));
+  const bridge={x:-1370,deck:z=>58-38*Math.pow(Math.abs(z)/400,2.5)};
+  const sights=[
+    {id:'bridge',name:'双岬跨海大桥',short:'双岬大桥',x:bridge.x,y:68,z:0,range:835,near:190,
+      spawn:[-2130,145,0],hint:'以两座桥塔为框，拍下桥面与海峡。'},
+    {id:'summit',name:'云脊天文台',short:'云脊天文台',x:-112,y:236,z:-1610,range:820,near:140,
+      spawn:[-245,274,-943],hint:'拉高越过主峰，让白色天文圆顶进入取景框。'},
+    {id:'wind',name:'东礁海上风场',short:'东礁风场',x:1410,y:66,z:42,range:810,near:160,
+      spawn:[920,128,604],hint:'沿海面接近风场，拍下第一排转动的叶片。'},
+    {id:'lagoon',name:'月牙环礁',short:'月牙环礁',x:35,y:10,z:1560,range:890,near:240,
+      spawn:[236,240,830],hint:'向下压低机头，让碧蓝泻湖落在取景框中央。'}
+  ];
+  const windFarm=[[1305,69],[1430,42],[1560,15],[1690,-12],[1380,-93],[1510,-120],[1640,-147],[1770,-174]];
   function offshoreRadius(a,seed){const k=seed*.21;return .97+.12*Math.cos(3*a+k)+.078*Math.sin(5*a-k)+.046*Math.cos(8*a+.4*k)+.019*Math.sin(13*a+k);}
   function offshoreHeight(px,pz,h,seed){
     const a=Math.atan2(pz,px),r=Math.hypot(px,pz)/offshoreRadius(a,seed);
-    if(r>=1)return .27;
+    if(r>=1)return seed===417?-.9:.27;
+    if(seed===417){
+      const ridge=.70+.036*Math.sin(7*a)+.031*Math.cos(11*a+.38);
+      const rim=ease(.46,ridge,r)*ease(1,ridge-.01,r);
+      const gap=ease(.16,.72,Math.abs(Math.atan2(Math.sin(a+1.35),Math.cos(a+1.35))));
+      const ravines=Math.abs(Math.sin(px*32+pz*11+Math.sin(pz*29)*1.4))*.085+.045*Math.cos(56*a+11*r);
+      return -.9+rim*gap*h*(.38+.16*Math.sin(a*5)+.14*Math.sin(9*a+.8)+.068*Math.cos(23*a)+ravines)*(1+.26*pz);
+    }
+    if(seed===414){
+      const rock=.62*hill((px+.29)/.42,(pz-.1)/.23)+.48*hill((px-.51)/.3,(pz+.21)/.42);
+      const cap=1-ease(.08,.54,Math.hypot(px,pz));
+      return .28+h*ease(0,.36,1-r)*mix(.15+rock+.14*Math.abs(Math.cos(11*px+6*pz)),.88,cap);
+    }
+    if(seed===412||seed===413){
+      const gully=1-ease(.08,.47,Math.abs(px));
+      const rim=.54*hill((px-.46)/.36,pz/.65)+.69*hill((px+.4)/.36,(pz-.02)/.43);
+      return .32+h*ease(0,.32,1-r)*mix(.14+rim+.068*Math.cos(14*px+3*pz),.19,gully);
+    }
     const k=seed*.23,u=px*Math.cos(k)+pz*Math.sin(k),v=-px*Math.sin(k)+pz*Math.cos(k);
     const crest=.71*hill((u+.27)/.55,(v+.06+.25*u)/.30)+.60*hill((u-.43)/.34,(v-.10)/.24);
     const valleys=Math.abs(Math.sin(10*u+4*v+1.9*Math.sin(4*v)));
@@ -123,5 +157,20 @@
     }
     return 0;
   }
-  globalThis.SkyIsland=Object.freeze({radius,shorePoint,tide,height,worldHeight,forest,roadDistance,roads,runway,landmarks,offshore,offshoreRadius,offshoreHeight});
+  function traceIslands(path){
+    for(const o of offshore){
+      if(o.seed<412)continue;
+      for(let i=0;i<=96;i++){
+        const a=tau*i/96,r=offshoreRadius(a,o.seed);
+        const x=o.x+Math.cos(a)*r*o.rx,z=o.z+Math.sin(a)*r*o.rz;
+        if(i)path.lineTo(x,z);else path.moveTo(x,z);
+      }
+      path.closePath();
+      if(o.seed===417){
+        path.moveTo(o.x+.46*o.rx,o.z);
+        path.ellipse(o.x,o.z,.46*o.rx,.46*o.rz,0,0,tau,true);
+      }
+    }
+  }
+  globalThis.SkyIsland=Object.freeze({radius,shorePoint,tide,height,worldHeight,forest,roadDistance,roads,runway,landmarks,offshore,offshoreRadius,offshoreHeight,sights,windFarm,traceIslands,bridge});
 })();

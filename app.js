@@ -2,6 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id), main=$('game'), menu=$('menu'), hud=$('hud'), world=$('world'), overlay=$('overlay'), dialog=$('dialog');
   const icons={
+    camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
     course:'<ellipse cx="12" cy="12" rx="7" ry="10" transform="rotate(28 12 12)"/><path d="M2 18 22 6m-6-1 6 1-2 6"/>',
     tune:'<path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
     audio:'<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8q5 4 0 8m3-11q8 7 0 14"/>',
@@ -76,7 +77,7 @@
     $('stick').firstElementChild.style.transform='';document.querySelectorAll('.touch-buttons .active').forEach(e=>e.classList.remove('active'));
   }
   function camera(){
-    if(game.state.race){
+    if(game.state.race||game.state.survey){
       game.state.cameraMode=game.state.cameraMode==='chase'?'cockpit':'chase';
       return;
     }
@@ -99,6 +100,7 @@
     if(!ensureScene())return;
     const difficulty=$('difficulty').value;
     if(kind==='race')game.startCourse(index);
+    else if(kind==='survey')game.startSurvey(index);
     else if(kind==='next'){
       if(!game.continueTour(ops[index].id)){toast('这场行动已完成，请选择其他行动。');return;}
       choose(index);$('difficulty').value=game.state.difficulty;
@@ -107,11 +109,15 @@
     else if(kind==='training'||kind==='practice')game.startFreeFlight();
     else game.start(difficulty,ops[selected].id);
     recorder?.reset();noticeId=null;radioId=null;flightHUD.nextText=0;flightHUD.damage=0;flightHUD.hit=0;
-    closeDialog(false);resetInput();game.state.cameraMode=kind==='race'?'chase':view;game.state.comfortMode=flightOptions.comfort;
+    closeDialog(false);resetInput();game.state.cameraMode=kind==='race'||kind==='survey'?'chase':view;game.state.comfortMode=flightOptions.comfort;
     flightHUD.nextText=0;lastRenderedState=null;
     hud.classList.toggle('rush',kind==='race');$('courseHud').hidden=kind!=='race';
-    $('quickDispatch').hidden=kind==='race';
+    hud.classList.toggle('survey',kind==='survey');
+    $('photoPreview').hidden=true;delete $('photoPreview').dataset.last;
+    $('quickDispatch').hidden=kind==='race'||kind==='survey';
     $('hudHelp').textContent='鼠标转向　空格加速　中键掉头　V 切视角　T 增援';
+    if(kind==='survey')$('hudHelp').textContent='左键或 F 拍照　Q 换地标　N 航图　V 切视角';
+    $('touchControls').querySelector('[data-action=cycle]').textContent=kind==='survey'?'换景':'换敌';
     turnPractice=null;
     if(kind==='practice'){
       const s=game.state;s.phaseName='转弯试飞';s.phaseProgress=0;s.phaseGoal=3;
@@ -140,6 +146,7 @@
     previewDirector.reset();
     openDialog('settings','FLIGHT CONTROL　/　歼-35A','飞行设置',
       '<label class="comfort-option"><span><strong>防眩晕 · 平稳视角</strong><small>保持地平线水平，加速时固定视野，减弱近处闪光。</small></span><input type="checkbox" id="comfortToggle" '+(flightOptions.comfort?'checked':'')+'></label>'+
+      '<div class="mix-row">'+['flight','effects'].map((id,i)=>'<label>'+(i?'动作与提示音':'引擎与环境声')+'<output>'+audio.levels[id]+'%</output><input type="range" data-mix="'+id+'" min="0" max="100" step="5" value="'+audio.levels[id]+'"></label>').join('')+'</div>'+
       '<div class="quality-row"><label for="renderQuality">实机画质</label><select id="renderQuality"><option value="auto">自适应</option><option value="high">高清优先</option><option value="economy">流畅优先</option></select></div>'+
       '<div class="sensitivity"><label for="mouseSensitivity">鼠标灵敏度</label><output id="gainValue" for="mouseSensitivity">'+flightOptions.sensitivity+'%</output>'+
       '<input id="mouseSensitivity" type="range" min="50" max="150" step="5" value="'+flightOptions.sensitivity+'"></div>'+
@@ -148,6 +155,10 @@
       '<div class="key-grid"><div><span>辅助掉头 180°</span><kbd>中键 / X</kbd></div><div><span>恢复平飞</span><kbd>C</kbd></div></div>'+
       row(btn('reset-flight-options','恢复默认'),...(!paused?[btn('practice','转弯试飞',true)]:[]),btn(paused?'resume':'close',paused?'继续飞行':'返回机库',paused)));
     $('comfortToggle').addEventListener('change',e=>{flightOptions.comfort=e.target.checked;saveFlightOptions();});
+    for(const range of dialog.querySelectorAll('[data-mix]'))range.addEventListener('input',()=>{
+      audio.setLevel(range.dataset.mix,Number(range.value));
+      range.previousElementSibling.textContent=range.value+'%';
+    });
     $('renderQuality').value=renderQuality;
     $('renderQuality').addEventListener('change',e=>setRenderQuality(e.target.value));
     $('mouseSensitivity').addEventListener('input',e=>{
@@ -215,6 +226,13 @@
     openDialog('wing','FLIGHT COMMAND　/　编队电台','呼叫云隼二号','<p class="dialog-text">二号机'+status+'。'+(t?'当前选中「'+t.name+'」。':'当前没有选中目标。')+'</p><div class="wing-group"><b>编队指令</b>'+row(btn('wing-form','返回编队'),btn('wing-engage','协同当前目标',true))+'</div><div class="wing-group"><b>留守指定防区</b>'+row(...sectorButtons)+'</div>'+row(btn('resume','返回飞行')));
   }
   function pauseMenu(){
+    if(game.state.survey){
+      const state=game.state;
+      openDialog('pause','ISLAND FLIGHT','航拍暂停','<p class="dialog-text">本次飞行已拍摄 '+state.phaseProgress+' / 4 处地标，获得 '+state.score+' 分。</p>'+
+        row(btn('resume','继续飞行',true),btn('atlas','航图与相册'),btn('settings','飞行设置'))+
+        row(btn('inspect','观察座机'),btn('toggle-audio',audio.muted?'开启声音':'静音'),btn('hangar','返回机库')));
+      return;
+    }
     const r=game.state.race;
     if(r){
       openDialog('pause','TIME TRIAL',r.course.name,'<p class="dialog-text">已过 '+r.index+' / '+r.gates.length+' 门　·　'+SkyRush.clock(r.elapsed)+'</p>'+
@@ -293,6 +311,8 @@
     else{flightHUD.nextText=0;frame=performance.now();}
   }
   function closeCurrent(){
+    if(panel==='postcard'){showAtlas();return;}
+    if(panel==='atlas'&&game.state.mode==='paused'){action('resume');return;}
     if(panel==='tour'&&game.state.mode==='won'){debrief();return;}
     if(panel==='dispatch'){action('resume');return;}
     if(panel==='courses'&&game.state.mode==='paused'){pauseMenu();return;}
@@ -379,9 +399,38 @@
     }
     start(kind);
   }
+  function navigate(site){
+    if(!site){toast('此处超出飞行范围，请在群岛附近选点。');return;}
+    SkyAtlas.navigate(game.state,site);action('resume');
+  }
+  function showAtlas(){
+    const s=game.state;
+    if(s.race&&s.mode!=='menu')return;
+    if(s.mode==='playing'){game.setMode('paused');updateMode();}
+    openDialog('atlas','ARCHIPELAGO　/　岬湾群岛',s.mode==='menu'?'群岛航拍':'群岛航图',SkyAtlas.markup(s));
+    SkyAtlas.drawChart(s,navigate);
+  }
+  window.addEventListener('resize',()=>{if(panel==='atlas')SkyAtlas.drawChart(game.state,navigate);});
+  function takePhoto(){
+    const s=game.state;
+    if(s.survey&&s.mode==='playing'&&s.elapsed>=s.survey.readyAt){
+      s.survey.requested=true;s.survey.readyAt=s.elapsed+.33;
+    }
+  }
   function action(a) {
     audio.unlock();audio.event('tap');
     const s=game.state;
+    if(a.startsWith('flyout-')){start('survey',Number(a.slice(7)));return;}
+    if(a.startsWith('navigate-')){navigate(SkyIsland.sights[Number(a.slice(9))]);return;}
+    if(a.startsWith('postcard-')){
+      const index=Number(a.slice(9));
+      openDialog('postcard','PHOTO LOG　/　航拍图鉴',SkyIsland.sights[index].name,SkyAtlas.postcard(index));return;
+    }
+    if(s.survey&&s.mode==='playing'){
+      if(a==='command'){showAtlas();return;}
+      if(a==='cycle'){SkyAtlas.cycle(s);toast('飞往'+s.waypoint.name,1800);return;}
+      if(['wing','dispatch','manual'].includes(a))return;
+    }
     if(a.startsWith('race-')){start('race',Number(a.slice(5)));return;}
     if(a.startsWith('next-')){start('next',Number(a.slice(5)));return;}
     if(s.race&&s.mode==='playing'&&['command','wing','cycle','manual','dispatch'].includes(a))return;
@@ -400,6 +449,9 @@
       return;
     }
     switch(a){
+      case 'atlas':showAtlas();break;
+      case 'shutter':takePhoto();break;
+      case 'unpin':SkyAtlas.navigate(s,null);action('resume');break;
       case 'courses':
         openDialog('courses','FLIGHT CIRCUIT','穿门竞速',SkySortie.coursePicker());
         dialog.querySelectorAll('.route-option canvas').forEach((canvas,i)=>SkySortie.drawMap(canvas,SkyRush.routes[i]));
@@ -421,7 +473,7 @@
       case 'launch':case 'predeploy':case 'training':case 'checkpoint':requestStart(a);break;
       case 'replace-save':start(pendingStart);break;
       case 'settings':flightSettings();break;
-      case 'reset-flight-options':flightOptions.comfort=true;flightOptions.sensitivity=90;setRenderQuality('auto');saveFlightOptions();flightSettings();break;
+      case 'reset-flight-options':flightOptions.comfort=true;flightOptions.sensitivity=90;audio.setLevel('flight',85);audio.setLevel('effects',85);setRenderQuality('auto');saveFlightOptions();flightSettings();break;
       case 'reverse':if(s.mode==='playing')director.reverse(s.player);break;
       case 'level':if(s.mode==='paused')action('resume');if(s.mode==='playing')director.level();break;
       case 'brief':brief();break;
@@ -467,17 +519,20 @@
     if(inspectKeys.has(e.code))return;
     if(replayOpen)return;
     if(!overlay.hidden&&e.code==='Tab'){
-      const focusable=[...dialog.querySelectorAll('button:not(:disabled),select,input:not(:disabled),summary')],i=focusable.indexOf(document.activeElement);
+      const focusable=[...dialog.querySelectorAll('button:not(:disabled),select,input:not(:disabled),summary,a[href]')],i=focusable.indexOf(document.activeElement);
       if((i<=0&&e.shiftKey)||(i===focusable.length-1&&!e.shiftKey)){e.preventDefault();focusable[e.shiftKey?focusable.length-1:0]?.focus();}return;
     }
     if(e.code==='Escape'){if(!overlay.hidden){e.preventDefault();closeCurrent();}else if(game.state.mode==='command')action('command');else if(game.state.mode==='playing')action('pause');return;}
     if(!overlay.hidden){
+      if(panel==='atlas'&&e.code==='KeyN'&&!e.repeat)closeCurrent();
       if(panel==='dispatch'&&e.code==='KeyT'&&!e.repeat)action('resume');
       return;
     }
     if(game.state.mode==='command'){if(e.code==='KeyM'&&!e.repeat){e.preventDefault();action('command');}return;}
     if(game.state.mode!=='playing')return;
     e.preventDefault();audio.unlock();
+    if(e.code==='KeyN'){if(!e.repeat)showAtlas();return;}
+    if(game.state.survey&&e.code==='KeyF'){if(!e.repeat)takePhoto();return;}
     if(e.code==='KeyT'||(e.code==='KeyR'&&game.state.race)){
       if(!e.repeat)action(e.code==='KeyT'?'dispatch':'recover');
       return;
@@ -509,6 +564,7 @@
   world.addEventListener('pointerdown',e=>{flightPointerType=e.pointerType;});
   world.addEventListener('mousedown',e=>{
     if(game.state.mode!=='playing'||flightPointerType!=='mouse')return;
+    if(e.button===0&&game.state.survey){e.preventDefault();takePhoto();return;}
     if(e.button===0){mouse.gunHeld=true;mouse.gunTap=true;}
     else if(e.button===2)mouse.missileTap=true;
     else if(e.button===1){const {x,y}=pointerAxes(e);director.reverse(game.state.player,x,y);}
@@ -555,7 +611,8 @@
     if(replayOpen){if(back)recorder.close();return;}
     if(s.mode==='playing'){
       if(s.race&&accept)action('recover');
-      if(cycle)cyclePulse=true;
+      if(s.survey&&accept)takePhoto();
+      if(cycle)action('cycle');
       if(cam)action('camera');
       if(level)action('level');
       if(map)action('command');else if(wing)action('wing');else if(pause)action('pause');
@@ -625,9 +682,10 @@
     const events=game.drainEvents();
     s.cockpitOverlayReady=flightHUD.cockpit.ready;
     hud.classList.toggle('cockpit-view',s.cameraMode==='cockpit'&&s.cockpitOverlayReady);
-    if(s.mode!=='menu'&&!s.race)recorder?.record(s,events,dt);
+    if(s.mode!=='menu'&&!s.race&&!s.survey)recorder?.record(s,events,dt);
     if(scene&&!['menu','command'].includes(s.mode)&&(playing||lastRenderedState!==s||lastRenderedView!==s.cameraMode||lastRenderedComfort!==s.comfortMode||lastRenderedWidth!==world.clientWidth||lastRenderedHeight!==world.clientHeight)){
       scene.render(s,dt);lastRenderedState=s;lastRenderedView=s.cameraMode;lastRenderedWidth=world.clientWidth;lastRenderedHeight=world.clientHeight;
+      if(s.survey?.requested&&s.mode==='playing')SkyAtlas.capture(game,scene,world,audio);
       lastRenderedComfort=s.comfortMode;
     }
     audio.update(s);

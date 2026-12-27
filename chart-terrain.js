@@ -26,7 +26,11 @@
     const radial=a=>geo.offshoreRadius(a,seed);
     return {id:'offshore-'+seed,step:Math.max(9,Math.max(rx,rz)/48),
       point:(a,k)=>({x:cx+Math.cos(a)*rx*radial(a)*k,z:cz+Math.sin(a)*rz*radial(a)*k}),
-      tide:(x,z)=>{const dx=(x-cx)/rx,dz=(z-cz)/rz;return Math.hypot(dx,dz)/radial(Math.atan2(dz,dx));},
+      tide:(x,z)=>{
+        const dx=(x-cx)/rx,dz=(z-cz)/rz,r=Math.hypot(dx,dz)/radial(Math.atan2(dz,dx));
+        if(seed!==417||r>=1)return r;
+        return geo.offshoreHeight(dx,dz,h,seed)<0?1.08:r;
+      },
       height:(x,z)=>geo.offshoreHeight((x-cx)/rx,(z-cz)/rz,h,seed),forest:()=>0};
   }
 
@@ -155,6 +159,11 @@
   }
   function surfaceFeatures(ctx,geo,scale){
     ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.strokeStyle='#e0c698';ctx.lineWidth=Math.max(12,2/scale);route(ctx,[[-1370,-400],[-1370,400]]);
+    ctx.fillStyle='#d2eceb';
+    for(const [x,z] of geo.windFarm){
+      ctx.beginPath();ctx.arc(x,z,Math.max(6,1.5/scale),0,Math.PI*2);ctx.fill();
+    }
     for(const road of geo.roads){
       ctx.strokeStyle='#475848';ctx.lineWidth=Math.max(3.3,1.8/scale);route(ctx,road);
       ctx.strokeStyle='#c9bd96';ctx.lineWidth=Math.max(1.8,1/scale);route(ctx,road);

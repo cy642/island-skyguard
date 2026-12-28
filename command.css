@@ -210,3 +210,141 @@
   #commandPanel .cmd-unit-icon { transform: scale(.78); transform-origin: left; }
   #commandPanel .cmd-unit-label, #commandPanel .cmd-unit-meta { gap: 0; }
 }
+
+/* The joint assault has a wider chart and a third panel for immediate orders. */
+#commandPanel.cmd-front { display:block; }
+#commandPanel.cmd-front .cmd-shell {
+  padding:clamp(14px,3vh,36px) clamp(16px,3vw,58px);
+  gap:clamp(12px,2vh,20px);
+}
+#commandPanel.cmd-front .cmd-heading h2 {font-size:clamp(26px,3vw,40px)}
+#commandPanel.cmd-front .cmd-overview {display:flex;align-items:center;gap:clamp(10px,2vw,40px)}
+#commandPanel.cmd-front .cmd-overview span {display:flex;align-items:center;gap:8px;font-size:13px;color:var(--cmd-muted)}
+#commandPanel.cmd-front .cmd-overview b {font:600 24px/1 Consolas,monospace;color:#ffca96}
+#commandPanel.cmd-front .cmd-layout {grid-template-columns:minmax(0,1.85fr) minmax(335px,.9fr)}
+#commandPanel.cmd-front .cmd-chart {min-height:min(81vh,930px);grid-template-rows:auto minmax(226px,1fr) auto auto auto auto}
+#commandPanel.cmd-front .cmd-chart-head {padding:10px 15px}
+#commandPanel.cmd-front .cmd-chart-head>span {color:#ffc78c;font-size:14px}
+#commandPanel.cmd-front .cmd-factions {
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--cmd-line);
+  background:#0d202b
+}
+#commandPanel.cmd-front .cmd-group {
+  border:0;border-right:1px solid var(--cmd-line);background:none;
+  display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;padding:10px 1px 8px
+}
+#commandPanel.cmd-front .cmd-group:last-child {border:0}
+#commandPanel.cmd-front .cmd-group strong {font-size:14px;color:var(--team);font-weight:600}
+#commandPanel.cmd-front .cmd-group::before {content:"";position:absolute;inset:0 12% auto;height:2px;background:var(--team)}
+#commandPanel.cmd-front .cmd-group small {font-size:12px;color:#e4ece8}
+#commandPanel.cmd-front .cmd-group[data-live=false] small {color:#9db4bc}
+#commandPanel.cmd-front .cmd-group:hover,#commandPanel.cmd-front .cmd-group[aria-pressed=true] {background:#263d49}
+#commandPanel.cmd-front .cmd-group[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--team)}
+#commandPanel.cmd-front .cmd-marker {width:32px;height:32px}
+#commandPanel.cmd-front .cmd-marker[data-danger=true] .cmd-marker-symbol::after {top:1px;right:1px}
+#commandPanel.cmd-front .cmd-roster-item {padding:10px 14px}
+#commandPanel.cmd-front .cmd-roster-item[data-danger=true] small {color:#ffc28b}
+#commandPanel.cmd-front .cmd-mission-info {font-size:12px;color:#a5c1c6;text-align:center;padding:7px 6px}
+#commandPanel.cmd-front .cmd-inspector {padding:clamp(13px,1.4vw,24px)}
+#commandPanel.cmd-front .cmd-hp {margin:13px 0}
+#commandPanel.cmd-front .cmd-stances {display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#commandPanel.cmd-front .cmd-stances button {
+  border:1px solid #47656c;padding:8px 2px;text-align:center;color:#c8d9dc;background:#122a35;font-size:14px
+}
+#commandPanel.cmd-front .cmd-stances button[aria-pressed=true] {background:#254e4d;color:#b4f2db;border-color:#8ed2c2}
+#commandPanel.cmd-front .cmd-focus small {display:block;color:var(--cmd-muted);font-size:12px;margin:7px 0 13px}
+#commandPanel.cmd-front .cmd-tabs button {flex:1;font-size:14px;padding:7px 1px;text-align:center}
+#commandPanel.cmd-front .cmd-operations {display:grid;gap:7px}
+#commandPanel.cmd-front .cmd-op {
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:clamp(9px,1.7vh,16px) 12px;background:#193741;border:1px solid #496972
+}
+#commandPanel.cmd-front .cmd-op span {display:grid;gap:4px}
+#commandPanel.cmd-front .cmd-op strong {font-size:15px}
+#commandPanel.cmd-front .cmd-op small {font-size:12px;color:#b4cbce}
+#commandPanel.cmd-front .cmd-op b {font-size:14px;color:#ffc48c;white-space:nowrap}
+#commandPanel.cmd-front :is(.cmd-op,.cmd-stances button):enabled:hover {background:#29464a;border-color:var(--cmd-cyan)}
+#commandPanel.cmd-front :is(.cmd-op,.cmd-stances button):disabled {cursor:default;background:#132933;border-color:#2f4651;color:#a3bac1}
+#commandPanel.cmd-front .cmd-op:disabled :is(small,b) {color:#97adb4}
+#commandPanel.cmd-front .cmd-report {margin-top:auto;padding-top:10px}
+#commandPanel.cmd-front .cmd-unit {padding:9px 7px;grid-template-columns:27px minmax(0,1fr) auto}
+@media(max-width:950px){
+  #commandPanel.cmd-front .cmd-shell {padding:12px;gap:10px}
+  #commandPanel.cmd-front .cmd-layout {grid-template-columns:minmax(0,1.5fr) minmax(296px,1fr);gap:10px}
+  #commandPanel.cmd-front .cmd-inspector {padding:11px}
+  #commandPanel.cmd-front .cmd-roster-item {padding:7px;gap:7px}
+  #commandPanel.cmd-front .cmd-roster-item small {font-size:11px}
+  #commandPanel.cmd-front .cmd-overview {gap:12px}
+  #commandPanel.cmd-front .cmd-overview span {flex-direction:column-reverse;font-size:11px;gap:2px}
+  #commandPanel.cmd-front .cmd-overview b {font-size:20px}
+}
+@media(max-width:780px) and (min-height:501px), (max-width:650px){
+  #commandPanel.cmd-front .cmd-layout {grid-template-columns:minmax(0,1fr)}
+  #commandPanel.cmd-front .cmd-header {position:sticky;z-index:5;top:0;background:#0b1e29;padding:7px 0}
+  #commandPanel.cmd-front .cmd-heading {padding-left:8px}
+  #commandPanel.cmd-front .cmd-heading h2 {font-size:20px}
+  #commandPanel.cmd-front .cmd-system {display:none}
+  #commandPanel.cmd-front .cmd-chart {min-height:0;grid-template-rows:auto clamp(204px,32vh,310px) auto auto auto auto}
+  #commandPanel.cmd-front .cmd-shell {padding:0 9px 10px;gap:6px}
+  #commandPanel.cmd-front .cmd-top-actions {gap:10px}
+  #commandPanel.cmd-front .cmd-back {font-size:13px;padding:9px}
+  #commandPanel.cmd-front .cmd-budget {font-size:11px}
+  #commandPanel.cmd-front .cmd-group {padding:7px 0 5px}
+  #commandPanel.cmd-front .cmd-group strong {font-size:11px}
+  #commandPanel.cmd-front .cmd-group small {font-size:10px}
+  #commandPanel.cmd-front .cmd-chart-head {padding:7px 9px}
+  #commandPanel.cmd-front .cmd-chart-head :is(b,span) {font-size:12px}
+  #commandPanel.cmd-front .cmd-maplegend {bottom:5px;left:4px;gap:7px;font-size:10px;padding:3px}
+  #commandPanel.cmd-front .cmd-mission-info {font-size:10px;padding:5px 2px}
+  #commandPanel.cmd-front .cmd-hp {margin:6px 0}
+  #commandPanel.cmd-front .cmd-op {padding:7px 10px}
+  #commandPanel.cmd-front .cmd-op span {gap:1px}
+  #commandPanel.cmd-front .cmd-inspector-heading h3 {font-size:18px}
+  #commandPanel.cmd-front .cmd-focus small {margin:5px 0}
+}
+@media(max-width:390px){
+  #commandPanel.cmd-front .cmd-overview {gap:7px}
+  #commandPanel.cmd-front .cmd-heading h2 {font-size:17px}
+  #commandPanel.cmd-front .cmd-header {gap:5px}
+  #commandPanel.cmd-front .cmd-roster-item {padding:6px 2px;justify-content:center}
+}
+@media(max-width:355px){#commandPanel.cmd-front .cmd-overview {display:none}}
+@media(max-height:590px) and (min-width:651px){
+  #commandPanel.cmd-front .cmd-shell {padding:6px 9px;gap:6px}
+  #commandPanel.cmd-front .cmd-system {display:none}
+  #commandPanel.cmd-front .cmd-chart {min-height:0;grid-template-rows:auto minmax(164px,1fr) auto auto auto auto}
+  #commandPanel.cmd-front .cmd-layout {height:max(304px,calc(100vh - 61px))}
+  #commandPanel.cmd-front .cmd-chart-head {padding:4px 7px}
+  #commandPanel.cmd-front .cmd-group {padding:4px 0;gap:0}
+  #commandPanel.cmd-front .cmd-group strong {font-size:12px}
+  #commandPanel.cmd-front .cmd-group small {font-size:11px}
+  #commandPanel.cmd-front .cmd-roster-item {padding:5px 7px}
+  #commandPanel.cmd-front .cmd-inspector {overflow-y:auto;padding:8px 10px}
+  #commandPanel.cmd-front .cmd-focus small {margin:4px 0}
+  #commandPanel.cmd-front .cmd-hp {margin:4px 0}
+  #commandPanel.cmd-front .cmd-mission-info {padding:3px;font-size:11px}
+  #commandPanel.cmd-front .cmd-stances button,#commandPanel.cmd-front .cmd-tabs button {padding:4px 1px;font-size:13px}
+  #commandPanel.cmd-front .cmd-op {padding:5px 7px}
+  #commandPanel.cmd-front .cmd-op span {gap:0}
+  #commandPanel.cmd-front .cmd-op strong {font-size:13px}
+  #commandPanel.cmd-front .cmd-operations {gap:4px}
+  #commandPanel.cmd-front .cmd-report {padding-top:4px}
+}
+#commandPanel.cmd-front .cmd-garrison {display:flex;justify-content:space-between;color:var(--cmd-muted);font-size:12px;margin-bottom:12px}
+#commandPanel.cmd-front .cmd-garrison b {margin-left:6px;color:var(--cmd-cyan);font:600 14px Consolas,monospace}
+@media(max-width:780px), (max-height:590px){
+  #commandPanel.cmd-front .cmd-garrison {margin-bottom:6px}
+  #commandPanel.cmd-front .cmd-op[data-held=true] {display:none}
+}
+@media(max-height:590px) and (min-width:651px){
+  #commandPanel.cmd-front .cmd-op {padding:4px 7px}
+  #commandPanel.cmd-front .cmd-heading h2 {font-size:22px}
+  #commandPanel.cmd-front .cmd-header {height:41px}
+  #commandPanel.cmd-front .cmd-layout {height:max(304px,calc(100vh - 59px))}
+}
+@media(max-width:780px) and (min-height:501px){
+  #commandPanel.cmd-front .cmd-chart {grid-template-rows:auto clamp(202px,29vh,310px) auto auto auto auto}
+  #commandPanel.cmd-front .cmd-inspector {padding:8px 11px}
+  #commandPanel.cmd-front .cmd-op {padding:5px 9px}
+  #commandPanel.cmd-front .cmd-report {padding-top:5px}
+}

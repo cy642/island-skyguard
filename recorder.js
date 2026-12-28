@@ -20,7 +20,8 @@
           !Array.isArray(data.sectors) || data.sectors.length > 8 || !Array.isArray(data.events) ||
           data.events.length > maxEvents || !Array.isArray(data.chapters) || !['lost','won'].includes(data.result)) return null;
       if (!data.frames.every(f => f && [f.t,f.x,f.z,f.y,f.yaw,f.hull,f.kills].every(finite) &&
-        Array.isArray(f.hostiles) && f.hostiles.length <= 28 &&
+        Array.isArray(f.hostiles) && f.hostiles.length <= 64 &&
+        (!f.patrols||Array.isArray(f.patrols)&&f.patrols.length<=12&&f.patrols.every(v=>Array.isArray(v)&&v.length===4&&v.every(finite)))&&
         f.hostiles.every(e=>Array.isArray(e) && e.length === 4 && e.every(finite)) &&
         (!f.convoy || Array.isArray(f.convoy) && f.convoy.length===4 && f.convoy.every(finite)) &&
         (!f.wing || Array.isArray(f.wing) && f.wing.length===3 && f.wing.every(finite)) &&
@@ -43,8 +44,9 @@
     return {
       t:time, x:cleanNumber(p.x), z:cleanNumber(p.z), y:cleanNumber(p.y), yaw:Math.round(p.yaw*1000)/1000,
       hull:cleanNumber(p.hp), kills:state.kills || 0, phase:state.phase,
-      hostiles:state.enemies.filter(e => !e.dead && e.hp > 0).slice(0,28)
+      hostiles:state.enemies.filter(e => !e.dead && e.hp > 0).slice(0,64)
         .map(e => [e.id,cleanNumber(e.x),cleanNumber(e.z),typeCode[e.type] ?? 0]),
+      ...(state.front?{patrols:state.front.patrols.map(a=>[a.id,cleanNumber(a.x),cleanNumber(a.z),Math.round(a.yaw*100)/100])}:{}),
       ...(ship?{convoy:[cleanNumber(ship.x),cleanNumber(ship.z),cleanNumber(ship.hp/ship.maxHp*100),Math.round(ship.yaw*100)/100]}:{}),
       ...(state.wingman?{wing:[cleanNumber(state.wingman.x),cleanNumber(state.wingman.z),Math.round(state.wingman.yaw*100)/100]}:{}),
       ...(state.secondaryStatus?{secondary:safeText(state.secondaryStatus)}:{}),
@@ -97,8 +99,9 @@
         }
         important = true;
       };
-      if (this.phaseId !== state.phase) {
-        this.phaseId = state.phase;
+      const chapter=state.front?.wave??state.phase;
+      if (this.phaseId !== chapter) {
+        this.phaseId = chapter;
         data.chapters.push({t,name:safeText(state.phaseName)});
         push('phase',state.phaseName);
       }
@@ -334,6 +337,12 @@
         ctx.restore();
       }
       const yaw=a.yaw+Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw))*mix;
+      for(const v of a.patrols||[]){
+        const nv=b.patrols?.find(t=>t[0]===v[0])||v;
+        ctx.save();ctx.translate(...xy(distance(v[1],nv[1],mix),distance(v[2],nv[2],mix)));
+        ctx.rotate(v[3]);ctx.strokeStyle='#89deeb';ctx.lineWidth=1.4;
+        ctx.beginPath();ctx.moveTo(-3,3);ctx.lineTo(0,-4);ctx.lineTo(3,3);ctx.stroke();ctx.restore();
+      }
       if(a.wing){
         const nw=b.wing||a.wing, wp=xy(distance(a.wing[0],nw[0],mix),distance(a.wing[1],nw[1],mix));
         ctx.save();ctx.translate(...wp);ctx.rotate(a.wing[2]);ctx.strokeStyle='#86e0c9';ctx.lineWidth=1.4;

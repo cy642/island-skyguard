@@ -140,7 +140,7 @@ class SkyAudio {
   flypasts(state,now){
     if(!this.samples.has('flypast'))return;
     const p=state.player,nearby=new Set();
-    for(const obj of [state.wingman,...(state.enemies||[])]){
+    for(const obj of [state.wingman,...(state.front?.patrols||[]),...(state.enemies||[])]){
       if(!obj||obj.dead||!['fighter','bomber','wingman'].includes(obj.type))continue;
       const x=obj.x-p.x,z=obj.z-p.z,d=Math.hypot(x,z,obj.y-p.y);
       if(d>500)continue;
@@ -377,6 +377,18 @@ class SkyAudio {
     },i*101));
   }
 
+  frontVolley(ev){
+    if(!this.active||ev.distance>1150)return;
+    const d=ev.distance,delay=Math.min(.54,d*.00067),pan=ev.side*(this.inside?.58:.92);
+    const level=(this.inside?.115:.22)/(1+d/410);
+    const cutoff=(this.inside?1570:5100)/(1+d/480);
+    if(ev.heavy){
+      this.sample('impact',level*1.19,{pan,delay,rate:.78,cutoff});
+    }else{
+      for(let i=0;i<3;i++)this.sample('gun'+i,level*(1-i*.14),{
+        pan,delay:delay+i*.074,rate:1.09-i*.054,cutoff,weapon:true});
+    }
+  }
   contactSound(kind,ev,now) {
     const side=Number.isFinite(ev.side)?Math.min(.94,Math.max(-.94,ev.side)):0;
     const distance=Number.isFinite(ev.distance)?Math.max(0,ev.distance):240;
@@ -403,7 +415,7 @@ class SkyAudio {
     const now=this.ctx.currentTime;
     const combat=['gun','missile','ignition','impact','hit','kill','hurt','hostile','evade','lock','radio'].includes(kind);
     if(combat&&!this.active)return;
-    const minGap=kind==='gun'?.045:kind==='hit'?.036:kind==='impact'?.015:.09;
+    const minGap=kind==='frontVolley'?.38:kind==='gun'?.045:kind==='hit'?.036:kind==='impact'?.015:.09;
     if(this.last[kind]!==undefined&&now-this.last[kind]<minGap)return;
     this.last[kind]=now;
     switch(kind){
@@ -426,6 +438,7 @@ class SkyAudio {
         this.rails.delete(ev.projectileId);this.exhaust(side,0,ev.projectileId);break;
       }
       case 'gun':this.cannon(ev);break;
+      case 'frontVolley':this.frontVolley(ev);break;
       case 'hit':case 'kill':case 'impact':this.contactSound(kind,ev,now);break;
       case 'evade':this.sample('air',this.inside?.29:.50,{pan:-.36,endPan:.44,sweep:.32,cutoff:this.inside?1850:7300});break;
       case 'hurt':this.sample('strike',.65,{rate:.78,cutoff:this.inside?3900:6200});break;

@@ -8,10 +8,12 @@
   <title>远海防线 · 岬湾岛防卫战</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="command.css">
+  <link rel="stylesheet" href="command.css?v=front1">
   <link rel="stylesheet" href="recorder.css">
   <link rel="stylesheet" href="sortie.css">
   <link rel="stylesheet" href="atlas.css?v=launch2">
+  <link rel="stylesheet" href="front-hud.css">
+  <link rel="stylesheet" href="front.css">
 </head>
 <body>
 <main id="game">
@@ -28,7 +30,8 @@
       <h1>远海防线</h1>
       <div class="eyebrow"><i></i><b id="sortieName">岬湾岛防卫战</b><button data-action="brief">任务简报 ↗</button></div>
       <p class="premise">七国军演突然转为攻岛行动。驾驶战机升空，调动岛上守军，守住岬湾岛的最后一道防线。</p>
-      <div class="choices"><button id="launch" class="btn main-btn" data-action="launch"><i data-icon="wing"></i><b>立即出击</b></button><button class="btn alt-btn" data-action="atlas"><i data-icon="camera"></i>群岛航拍</button><button class="btn alt-btn" data-action="courses"><i data-icon="course"></i>穿门竞速</button></div>
+      <button id="frontEntry" data-action="front-brief"><i data-icon="layers"></i><b>七国联合攻势</b><span>全岛会战　/　7 波</span><em>↗</em></button>
+      <div class="choices"><button id="launch" class="btn main-btn" data-action="launch"><i data-icon="wing"></i><b>联战出击</b></button><button class="btn alt-btn" data-action="atlas"><i data-icon="camera"></i>群岛航拍</button><button class="btn alt-btn" data-action="courses"><i data-icon="course"></i>穿门竞速</button></div>
       <div class="sortie-options"><label for="difficulty">难度</label><select id="difficulty" aria-label="战役难度"><option value="rookie">新兵</option><option value="standard" selected>标准</option><option value="ace">王牌</option></select><span class="opt-rule"></span><button data-action="predeploy">战前部署</button><button data-action="training">自由试飞</button><button data-action="manual">飞行手册</button></div>
       <div class="saved-sortie"><button id="resumeSave" data-action="checkpoint" hidden>继续检查点 →</button><button id="historyBtn" data-action="replay" hidden>航迹回放 ↗</button></div>
     </div>
@@ -70,6 +73,6 @@
   <div id="toast" class="toast" role="status" hidden></div>
   <noscript>请启用 JavaScript 以启动游戏。</noscript>
 </main>
-<script defer src="vendor/three.min.js"></script><script defer src="geography.js"></script><script defer src="collision.js"></script><script defer src="course.js"></script><script defer src="sim.js"></script><script defer src="art/environment.js"></script><script defer src="art/ground-map.js"></script><script defer src="art/coastal-surfaces.js"></script><script defer src="art/coastal-trees.js"></script><script defer src="island-sites.js"></script><script defer src="art/airframe-paint.js"></script><script defer src="art/evening-light.js"></script><script defer src="lighting.js"></script><script defer src="airframe-shadow.js"></script><script defer src="flight-world.js"></script><script defer src="landmarks.js"></script><script defer src="scene.js"></script><script defer src="chart-terrain.js"></script><script defer src="command.js"></script><script defer src="recorder.js"></script><script defer src="art/air-audio.js?v=launch2"></script><script defer src="art/flight-sound.js"></script><script defer src="audio.js?v=launch2"></script><script defer src="cockpit.js"></script><script defer src="hud.js"></script><script defer src="flight-controls.js"></script><script defer src="sortie.js"></script><script defer src="atlas.js"></script><script defer src="app.js?v=launch2"></script>
+<script defer src="vendor/three.min.js"></script><script defer src="geography.js"></script><script defer src="collision.js"></script><script defer src="course.js"></script><script defer src="sim.js?v=front1"></script><script defer src="front.js"></script><script defer src="art/environment.js"></script><script defer src="art/ground-map.js"></script><script defer src="art/coastal-surfaces.js"></script><script defer src="art/coastal-trees.js"></script><script defer src="island-sites.js"></script><script defer src="art/airframe-paint.js"></script><script defer src="art/evening-light.js"></script><script defer src="lighting.js"></script><script defer src="airframe-shadow.js"></script><script defer src="flight-world.js"></script><script defer src="landmarks.js"></script><script defer src="front-scene.js"></script><script defer src="scene.js?v=front1"></script><script defer src="chart-terrain.js"></script><script defer src="command.js?v=front1"></script><script defer src="recorder.js?v=front1"></script><script defer src="art/air-audio.js?v=launch2"></script><script defer src="art/flight-sound.js"></script><script defer src="audio.js?v=front1"></script><script defer src="cockpit.js"></script><script defer src="hud.js?v=front1"></script><script defer src="flight-controls.js"></script><script defer src="sortie.js"></script><script defer src="atlas.js"></script><script defer src="app.js?v=front1"></script>
 </body>
 </html>

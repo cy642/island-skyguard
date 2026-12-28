@@ -354,6 +354,17 @@
       this.saveTour(null);
       return this.state;
     }
+    startFront(difficulty="standard",resume=false){
+      const saved=resume?root.SkyFront.read():null;
+      if(resume&&!saved)return false;
+      this.events=[];
+      this.state=saved||initialState(Object.hasOwn(difficultyTable,difficulty)?difficulty:"standard","front");
+      if(!saved)root.SkyFront.begin(this);
+      else{this.tell("已返回第 "+saved.front.wave+" 波","success");this.event("phase");}
+      this.oldPlayer=pose(this.state.player);
+      return this.state;
+    }
+    frontOrder(id,kind){return root.SkyFront.order(this,id,kind);}
     startCourse(index) {
       this.events=[];
       this.state=root.SkyRush.create(initialState("rookie"),index);
@@ -397,7 +408,7 @@
     }
     saveCheckpoint() {
       const s=this.state;
-      if(s.freeFlight||s.mode!=="playing")return;
+      if(s.front||s.freeFlight||s.mode!=="playing")return;
       this.lastCheckpoint=JSON.stringify({version:1,state:s});
       try {root.localStorage?.setItem(saveKey,this.lastCheckpoint);}catch{}
     }
@@ -784,7 +795,10 @@
       if(!e||e.dead)return;
       const s=this.state;
       if(source==="gun")s.gunHits++;
-      if(e.type==="flagship"){
+      if(e.type==="flagship"&&s.front){
+        const escorted=s.enemies.some(v=>v.escort&&v.leader&&!v.dead);
+        if(escorted)damage*=.65;
+      }else if(e.type==="flagship"){
         const escorts=s.enemies.filter(other=>other.type==="fighter"&&!other.dead).length;
         damage*=escorts>=2?0.34:escorts===1?0.63:1;
         if(e.hp>e.maxHp*0.56&&e.hp-damage<=e.maxHp*0.56){
@@ -804,13 +818,13 @@
       }
       e.dead=true;
       this.burst(e.x,e.y,e.z,"explosion",e.type==="flagship"?2.8:1);
-      if(e.primary)s.phaseProgress=Math.min(s.phaseGoal,s.phaseProgress+1);
+      if(!s.front&&e.primary)s.phaseProgress=Math.min(s.phaseGoal,s.phaseProgress+1);
       s.kills++;
       if(e.type==="fighter"||e.type==="bomber")s.airKills++;
       else s.groundKills++;
       if(source!=="defense")s.sortieKills++;
       const reward=types[e.type].reward;
-      const points=Math.round(reward*this.tuning.earn*(s.operationId==="storm"?0.48:1));
+      const points=Math.round(reward*this.tuning.earn*(s.front ? .44 : s.operationId==="storm"?0.48:1));
       this.earn(points);
       s.score+=reward*(source==="defense"?8:12);
       if(source==="wingman")s.wingman.kills++;
@@ -819,7 +833,8 @@
       if(s.operationId==="main"&&s.phase===3&&e.type==="fighter"&&s.enemies.every(other=>other.dead||other.type!=="fighter")){
         this.transmit("预警台","护航编队已清除，敌指挥舰失去防护。",6);
       }
-      if(e.type==="flagship")this.finish(true,"敌指挥舰退出战斗，七国舰队撤离岬湾岛。");
+      if(s.front)root.SkyFront.down(this,e,source);
+      else if(e.type==="flagship")this.finish(true,"敌指挥舰退出战斗，七国舰队撤离岬湾岛。");
     }
     hurtPlayer(damage) {
       const s=this.state,p=s.player;
@@ -854,8 +869,8 @@
       if(won){
         s.islandHP=Math.round(s.sectors.reduce((total,v)=>total+v.hp,0)/3);
         s.score+=Math.round(s.sectors.reduce((v,t)=>v+t.hp,0)*4+s.player.hp*3);
-        if(!s.freeFlight)this.finishLeg();
-        this.clearCheckpoint();
+        if(s.front)root.SkyFront.save(null);
+        else{if(!s.freeFlight)this.finishLeg();this.clearCheckpoint();}
       }
       this.event(won?"victory":"defeat",reason);
     }
@@ -872,7 +887,7 @@
     updateRescue(dt){
       const s=this.state,p=s.player;
       if(s.freeFlight||s.mode!=="playing")return;
-      if(!s.rescue&&s.lastRescuePhase!==s.phase&&s.phaseTime>(s.phase===1?.42:3)){
+      if(!s.rescue&&s.lastRescuePhase!==s.phase&&s.phaseTime>(s.front?7:s.phase===1?.42:3)){
         const spots=[
           [-190,388,"南湾"],[589,235,"东礁"],[-345,-438,"北岬"],
           [717,653,"外港"],[-318,401,"西滩"],[193,-550,"北湾"]
@@ -912,6 +927,9 @@
         s.effects=s.effects.filter(e=>(e.life-=dt)>0);
         return;
       }
+      if(s.front)root.SkyFront.before(this,dt,input,(a,old)=>{
+        separateAircraft(a,old,s.player,this.oldPlayer||s.player,dt);airClearance(a,old);
+      });
       while(s.scheduled.length&&s.scheduled[0][0]<=s.phaseTime){
         const next=s.scheduled.shift();
         this.spawn(...next.slice(1));
@@ -939,7 +957,8 @@
         const income=s.operationId==="storm"?1:Math.round(s.sectors.filter(t=>!t.lost).length*this.tuning.earn);
         this.earn(Math.max(1,income));
       }
-      if(s.freeFlight){
+      if(s.front)root.SkyFront.after(this,dt);
+      else if(s.freeFlight){
         if(s.enemies.length<2){
           const p=s.player,u=unitVector(p.yaw,0);
           this.spawn("fighter","south",p.x+u.x*430,clamp(p.y+20,80,250),p.z+u.z*430,p.yaw,false);
@@ -1031,24 +1050,27 @@
           let aimZ=oz+Math.cos(e.age*(fighter?0.21:0.12)+e.seed)*orbit;
           const firstPass=s.phase===1&&e.age<4.2&&e.z>90;
           if(firstPass){aimX=e.x+Math.sin(e.yaw)*80;aimZ=e.z-Math.cos(e.yaw)*80;}
-          const yawGoal=Math.atan2(aimX-e.x,e.z-aimZ);
+          const front=s.front?root.SkyFront.airOrders(e,sector,p,s):null;
+          if(e.dead)continue;
+          const yawGoal=front?.heading??Math.atan2(aimX-e.x,e.z-aimZ);
           const change=clamp(angleDiff(yawGoal,e.yaw),-(fighter?1.05:0.75)*dt,(fighter?1.05:0.75)*dt);
           e.yaw+=change;e.roll=approach(e.roll,clamp(-change/dt*0.58,-0.78,0.78),dt*2.5);
-          e.speed=fighter?65:49;
+          e.speed=front?.speed??(fighter?65:49);
           e.x+=Math.sin(e.yaw)*e.speed*dt;e.z-=Math.cos(e.yaw)*e.speed*dt;
           const groundAhead=surface(e.x+Math.sin(e.yaw)*e.speed*.42,e.z-Math.cos(e.yaw)*e.speed*.42,fighter?7:12);
-          const desired=Math.max((fighter?141:112)+Math.sin(e.age*.25+e.seed)*(fighter?22:13),groundAhead+15);
+          const desired=Math.max(front?.height??((fighter?141:112)+Math.sin(e.age*.25+e.seed)*(fighter?22:13)),groundAhead+15);
           e.y=approach(e.y,desired,dt*(e.y<groundAhead+12?40:10));
           const met=separateAircraft(e,old,p,this.oldPlayer||p,dt);
           if(met&&!p.contactClock){this.hurtPlayer(6);p.contactClock=2;}
           airClearance(e,old);
-          if(!s.freeFlight&&e.fireClock<=0&&distance(e,p)<(fighter?465:315)){
+          if(!s.freeFlight&&!e.withdrawing&&!s.front?.nextShot&&e.fireClock<=0&&distance(e,p)<(fighter?465:315)){
             this.hostileShot(e,clamp(p.speed*0.009,0,1));e.fireClock=(fighter?5.0:7.0)+this.random()*2;
+            if(s.front)s.front.nextShot=1.9;
           }
           if(e.role==="raiderAir"&&e.structureClock<=0&&horizontal(e,focus)<475){
             this.convoyShot(e,focus,fighter?4:9);e.structureClock=fighter?8:5.7;
-          }else if(e.role!=="raiderAir"&&e.structureClock<=0&&horizontal(e,sector)<380&&!s.freeFlight){
-            this.sectorShot(e,sector,fighter?2.4:6.0);
+          }else if(!e.withdrawing&&e.role!=="raiderAir"&&e.structureClock<=0&&horizontal(e,sector)<380&&!s.freeFlight){
+            this.sectorShot(e,sector,(fighter?2.4:6.0)*(s.front ? .72 : 1));
             e.structureClock=fighter?8:6.2;
           }
         } else if(e.role==="raider"){
@@ -1070,7 +1092,9 @@
           if(reachedBeach){
             e.dead=true;
             const land=island?island.shorePoint(Math.atan2(e.z/344,e.x/515),.985):e;
-            this.spawn("squad",sector.id,land.x,ground(land.x,land.z)+3,land.z,e.yaw,e.primary);
+            const squad=this.spawn("squad",sector.id,land.x,ground(land.x,land.z)+3,land.z,e.yaw,e.primary);
+            if(s.front)Object.assign(squad,{coalition:e.coalition,leader:e.leader,frontWave:e.frontWave,
+              name:s.front.groups[e.coalition].name+'·登陆分队'});
             this.transmit("守岛营",sector.name+"发现敌方登陆分队，步兵开始接战。",5);
           } else{e.x=nx;e.z=nz;}
         } else if(e.type==="squad"){
@@ -1127,6 +1151,7 @@
       const point={x:sector.x,y:ground(sector.x,sector.z)+5,z:sector.z};
       this.projectile("hostile",e.x,e.y+4,e.z,bearing(e,point),elevation(e,point),190,8,
         {sectorId:sector.id,damage});
+      if(this.state.front)this.event("frontVolley","",{...this.soundPosition(e),heavy:e.type==="flagship"||e.type==="transport"});
     }
     convoyShot(e,ship,damage) {
       const dist=horizontal(e,ship),lead=ship.arrived?0:Math.min(28,dist/265*15);
@@ -1135,16 +1160,17 @@
         {allyId:ship.id,damage:damage*this.tuning.structure});
     }
     acquire(dt,input) {
-      const s=this.state,p=s.player,items=s.enemies.filter(e=>!e.dead);
+      const s=this.state,p=s.player,alive=s.enemies.filter(e=>!e.dead);
+      const items=s.front?root.SkyFront.filter(s,alive):alive;
       const metric=e=>{
         const dy=Math.abs(angleDiff(bearing(p,e),p.yaw)),dp=Math.abs(elevation(p,e)-p.pitch);
-        return dy+dp*0.64+distance(p,e)/1900+(e.primary?-0.20:0);
+        return dy+dp*0.64+distance(p,e)/1900+(e.primary?-0.20:0)+(s.front&&e.type==="flagship"?-.4:0);
       };
       items.sort((a,b)=>metric(a)-metric(b));
       let selected=items.find(e=>e.id===s.targetId),old=s.targetId;
       s.manualTarget=Math.max(0,s.manualTarget-dt);
       if(input.cycle&&!s.cycleHeld&&items.length){
-        const order=items.slice().sort((a,b)=>a.id-b.id);
+        const order=s.front?items:items.slice().sort((a,b)=>a.id-b.id);
         selected=order[(order.findIndex(e=>e.id===s.targetId)+1)%order.length];s.manualTarget=5.5;
       }else if(!selected||(!s.manualTarget&&items[0]&&metric(selected)-metric(items[0])>0.53)){
         selected=items[0];
@@ -1210,7 +1236,12 @@
         if(units.repair&&horizontal(p,t)<325&&p.y<245&&p.hp<100){
           p.repairing=true;p.hp=Math.min(100,p.hp+dt*2.7*units.repair);
         }
-        t.guardClock-=dt;t.infantryClock-=dt;
+        t.guardClock-=dt*(t.stance==='air'?1.65:t.stance==='shore'?.65:1);
+        t.infantryClock-=dt*(t.stance==='shore'?1.85:t.stance==='air'?.60:1);
+        if(s.front&&t.stance==='shore'&&units.infantry&&t.infantryClock<=0){
+          const boat=foes.find(e=>e.type==='transport'&&e.sectorId===t.id&&horizontal(t,e)<350);
+          if(boat&&this.defenseShot(t,boat,10*units.infantry))t.infantryClock=1.85;
+        }
         if(units.infantry&&t.infantryClock<=0){
           const fired=foes.some(e=>e.type==="squad"&&e.sectorId===t.id&&horizontal(e,t)<220&&this.defenseShot(t,e,8*units.infantry));
           t.infantryClock=fired?1.05:.24;
@@ -1218,6 +1249,10 @@
         if(units.guard&&t.guardClock<=0){
           const enemies=foes.filter(e=>e.type!=="squad"&&horizontal(e,t)<510)
             .sort((a,b)=>distance({x:t.x,y:20,z:t.z},a)-distance({x:t.x,y:20,z:t.z},b));
+          if(s.front&&t.stance!=='balanced'){
+            const sign=t.stance==='air'?1:-1;
+            enemies.sort((a,b)=>sign*(Number(root.SkyFront.air(b))-Number(root.SkyFront.air(a))));
+          }
           t.guardClock=enemies.some(e=>this.defenseShot(t,e,8*units.guard))?2.05:.24;
         }
       }
@@ -1228,6 +1263,7 @@
         const x=t.x+dx,z=t.z+dz,from={x,y:ground(x,z)+8,z};
         if(worldSweep(from,e,.06)!==null)continue;
         this.projectile("friendly",x,from.y,z,bearing(from,e),elevation(from,e),315,2.8,{damage,targetId:e.id});
+        if(this.state.front)this.event("frontVolley","",this.soundPosition(from));
         return true;
       }
       return false;

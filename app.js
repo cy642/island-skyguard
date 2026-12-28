@@ -77,7 +77,7 @@
     $('stick').firstElementChild.style.transform='';document.querySelectorAll('.touch-buttons .active').forEach(e=>e.classList.remove('active'));
   }
   function camera(){
-    if(game.state.race||game.state.survey){
+    if(game.state.race||game.state.survey||game.state.front){
       game.state.cameraMode=game.state.cameraMode==='chase'?'cockpit':'chase';
       return;
     }
@@ -99,7 +99,12 @@
   function start(kind,index=0){
     if(!ensureScene())return;
     const difficulty=$('difficulty').value;
-    if(kind==='race')game.startCourse(index);
+    if(kind==='front'||kind==='front-deploy')game.startFront(difficulty);
+    else if(kind==='front-resume'){
+      if(!game.startFront(difficulty,true)){toast('暂时没有会战存档。');return;}
+      $('difficulty').value=game.state.difficulty;
+    }
+    else if(kind==='race')game.startCourse(index);
     else if(kind==='survey')game.startSurvey(index);
     else if(kind==='next'){
       if(!game.continueTour(ops[index].id)){toast('这场行动已完成，请选择其他行动。');return;}
@@ -109,7 +114,7 @@
     else if(kind==='training'||kind==='practice')game.startFreeFlight();
     else game.start(difficulty,ops[selected].id);
     recorder?.reset();noticeId=null;radioId=null;flightHUD.nextText=0;flightHUD.damage=0;flightHUD.hit=0;
-    closeDialog(false);resetInput();game.state.cameraMode=kind==='race'||kind==='survey'?'chase':view;game.state.comfortMode=flightOptions.comfort;
+    closeDialog(false);resetInput();game.state.cameraMode=kind==='race'||kind==='survey'||game.state.front?'chase':view;game.state.comfortMode=flightOptions.comfort;
     flightHUD.nextText=0;lastRenderedState=null;
     hud.classList.toggle('rush',kind==='race');$('courseHud').hidden=kind!=='race';
     hud.classList.toggle('survey',kind==='survey');
@@ -117,6 +122,7 @@
     $('quickDispatch').hidden=kind==='race'||kind==='survey';
     $('hudHelp').textContent='鼠标转向　空格加速　中键掉头　V 切视角　T 增援';
     if(kind==='survey')$('hudHelp').textContent='左键或 F 拍照　Q 换地标　N 航图　V 切视角';
+    if(game.state.front)$('hudHelp').textContent='F 跟随　Z 筛选　E 闪避　M 指挥';
     $('touchControls').querySelector('[data-action=cycle]').textContent=kind==='survey'?'换景':'换敌';
     turnPractice=null;
     if(kind==='practice'){
@@ -125,7 +131,7 @@
       game.transmit('塔台','试飞空域已开放。先把鼠标移向左侧或右侧，保持一个方向转过四十五度。',5);
       turnPractice={phase:0,lastYaw:s.player.yaw,arc:0,stable:0,turnSeen:false};
     }
-    if(kind==='predeploy')game.setMode('command');
+    if(kind==='predeploy'||kind==='front-deploy')game.setMode('command');
     frame=performance.now();updateMode();audio.event('phase');
   }
   function openDialog(id,kicker,title,content){
@@ -216,6 +222,17 @@
     const keys=[['移动鼠标','转向与俯仰'],['左键 / J','机炮连射'],['右键 / R','锁定后发射导弹'],['空格 / Shift','按住喷气加速'],['A / D','左转 / 右转'],['W / S','抬头 / 压低'],['F 按住','跟随当前目标'],['Q','切换目标'],['中键 / X','辅助掉头 180°'],['C','恢复平飞'],['E','闪避'],['1 / 2','收油 / 推油'],['B 按住','减速板'],['V','座舱 / 追尾'],['M','岛防指挥'],['G','僚机指令'],['Esc','暂停']];
     openDialog('manual','PILOT HANDBOOK','飞行手册','<p class="dialog-text">云隼一号，先让目标进入机头瞄准圈。金色锁定框亮起后可以发射导弹。离开视野的目标会以箭头标出。</p><div class="key-grid">'+keys.map(([k,v])=>'<div><span>'+v+'</span><kbd>'+k+'</kbd></div>').join('')+'</div><p class="tip">鼠标在中央细调，移到左右外侧即可持续转弯，移回中心平顺收舵。点中键沿鼠标所在一侧掉头 180°，移动鼠标或使用方向键可随时接管。C 辅助恢复平飞。按住左键连续开炮，锁定后单击右键发射一枚导弹。触屏使用摇杆和右侧按钮。打开指挥地图可派兵或跨区调动。调动中的部队将在到达后参战。G 可呼叫僚机协同当前目标，也可让它留守指定防区。</p><details class="pad-guide"><summary>手柄操作</summary>标准手柄左摇杆转向与俯仰，RT 机炮，A 导弹，LT 跟随，Y 换敌，B 闪避，RB 加力，LB 减速，十字键上下调油门，X 切视角，按下右摇杆联系僚机。菜单可用十字键选择、A 确认。</details><details class="pad-guide"><summary>声音素材署名</summary>机炮声取样自 Vincent Sevedge（Tabasco）于 2009 年录制的《Gunshot Sounds》，经剪辑、滤波和混音用于本游戏。 <a href="https://opengameart.org/content/gunshot-sounds" target="_blank" rel="noopener noreferrer">原始录音</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">原包署名许可 CC BY 3.0</a></details>'+row(btn('close',fromGame?'返回暂停菜单':'返回机库'),...(!fromGame?[btn('training','进入训练空域',true)]:[])));
   }
+  function frontBrief(){
+    const saved=SkyFront.read();
+    openDialog('front','SEVEN FLEETS　/　'+levels[$('difficulty').value],'七国联合攻势',
+      '<div class="front-lead"><b>七波连续进攻</b><span>守住至少两区，击破最后的指挥舰。</span></div>'+
+      '<div class="front-plan"><div><b>01　拦截机群</b><p>按 Z 筛选空中、海陆或重点目标。Q 换敌，按住 F 跟随，击破长机可暂缓同队攻势。</p></div>'+
+      '<div><b>02　守住海岸</b><p>按 M 切换阵地战术，派双机支援或抢修。登陆艇靠岸后由步兵接战，失守后可派预备队收复。</p></div>'+
+      '<div><b>03　旗舰决战</b><p>点选指挥图上的国名，可标记敌军并呼叫协攻。第七波在东湾击破米国指挥舰，阻止继续增援。</p></div></div>'+
+      '<p class="tip">8 秒内连续击破可提高得分，每三连击补一枚导弹。来袭时按 E 精准闪避可赚取指挥点。</p>'+
+      (saved?'<p class="front-continue">上次进度　'+levels[saved.difficulty]+' · 第 '+saved.front.wave+' 波。新开会战会替换此进度。</p>':'')+
+      personalBest('front')+row(...(saved?[btn('front-resume','继续会战',true)]:[]),btn('front',saved?'重新迎战':'立即迎战',!saved),btn('front-deploy','战前部署')));
+  }
   function brief(){
     const op=ops[selected];
     openDialog('brief',op.tag+'　/　行动简报',op.name,'<p class="dialog-text">'+op.brief+'</p><div class="brief-path">'+op.steps.map((t,i)=>'<span><small>0'+(i+1)+'</small>'+t+'</span>').join('')+'</div>'+
@@ -286,6 +303,16 @@
   }
   function debrief(){
     const s=game.state,won=s.mode==='won';
+    if(s.front){
+      const f=s.front;
+      const totals=[['抵御波次',f.wave+' / 7'],['战场得分',s.score],['亲自击破',f.pilots],['友军击破',f.defenders],
+        ['最高连击',f.bestChain],['精准闪避',f.perfect],['战术指令',f.orders],['收复阵地',f.retaken]];
+      openDialog('debrief','SEVEN FLEETS　/　'+timeString(s.elapsed),won?'七国联军撤离':'会战失利',
+        '<p class="dialog-text">'+s.resultReason+'</p><div class="debrief-grid">'+totals.map(([k,v])=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>'+
+        '<div class="front-results">'+f.groups.map(g=>'<span><small>'+g.name+'</small><b>'+g.kills+' / '+g.total+'</b></span>').join('')+'</div>'+
+        '<p class="tip">各编队战果按击破数 / 入场数统计。撤离的敌机不计入击破。</p>'+
+        row(...(!won&&SkyFront.read()?[btn('front-resume','从检查点重试',true)]:[]),btn('front-brief','会战简报',won),btn('replay','航迹回放'),btn('hangar','返回机库')));return;
+    }
     if(s.race){
       openDialog('debrief','TIME TRIAL　/　飞行成绩',s.race.course.name,SkySortie.raceResult(s,btn,row));
       return;
@@ -321,6 +348,7 @@
     else{flightHUD.nextText=0;frame=performance.now();}
   }
   function closeCurrent(){
+    if(panel==='front'&&['won','lost'].includes(game.state.mode)){debrief();return;}
     if(panel==='postcard'){showAtlas();return;}
     if(panel==='atlas'&&game.state.mode==='paused'){action('resume');return;}
     if(panel==='tour'&&game.state.mode==='won'){debrief();return;}
@@ -459,6 +487,9 @@
       return;
     }
     switch(a){
+      case 'front-brief':frontBrief();break;
+      case 'front':case 'front-deploy':case 'front-resume':start(a);break;
+      case 'focus':if(s.mode==='playing'&&s.front)SkyFront.cycle(game);break;
       case 'atlas':showAtlas();break;
       case 'shutter':takePhoto();break;
       case 'unpin':SkyAtlas.navigate(s,null);action('resume');break;
@@ -501,7 +532,7 @@
         if(!recorder?.hasRecording()){toast('当前还没有可回看的航迹');break;}
         {const prev=panel;closeDialog(false);replayOpen=true;
           recorder.open(()=>{replayOpen=false;if(prev==='debrief')debrief();else if(prev==='pause')pauseMenu();else $('historyBtn').focus();});}break;
-      case 'leave':openDialog('confirm-leave','RETURN TO BASE','结束本次出击？','<p class="dialog-text">'+(s.freeFlight?'将退出训练空域。':'当前阶段开始时的检查点已保留，可以从机库继续。')+'</p>'+row(btn('close','继续行动'),btn('hangar','返回机库',true)));break;
+      case 'leave':openDialog('confirm-leave','RETURN TO BASE','结束本次出击？','<p class="dialog-text">'+(s.front?'会战单独保存。打开「七国联合攻势」可从最近一处检查点继续。':s.freeFlight?'将退出训练空域。':'当前阶段开始时的检查点已保留，可以从机库继续。')+'</p>'+row(btn('close','继续行动'),btn('hangar','返回机库',true)));break;
       case 'hangar':hangar();break;
       case 'close':closeCurrent();break;
     }
@@ -542,6 +573,7 @@
     if(game.state.mode!=='playing')return;
     e.preventDefault();audio.unlock();
     if(e.code==='KeyN'){if(!e.repeat)showAtlas();return;}
+    if(game.state.front&&e.code==='KeyZ'){if(!e.repeat)action('focus');return;}
     if(game.state.survey&&e.code==='KeyF'){if(!e.repeat)takePhoto();return;}
     if(e.code==='KeyT'||(e.code==='KeyR'&&game.state.race)){
       if(!e.repeat)action(e.code==='KeyT'?'dispatch':'recover');

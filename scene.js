@@ -1894,12 +1894,20 @@ function SkyScene(canvas) {
   if(ww===w&&hh===h&&Math.abs(lastPx-px)<.015)return;
   w=ww;h=hh;lastPx=px;renderer.setPixelRatio(px);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();cockpit.camera.aspect=w/h;cockpit.camera.updateProjectionMatrix();renderer.getDrawingBufferSize(size);
  }
+ const contactWake=new T.PlaneGeometry(1,1);
+ let battle=null;
  function syncContacts(state) {
   const all=[...(state.enemies||[]),...(state.allies||[])],seen=new Set();
   if(state.mode!=='menu'&&state.wingman)all.push(state.wingman);
+  if(state.front&&state.mode!=='menu'&&!state.inspectCamera){
+   if(!battle&&window.SkyBattleScene)battle=window.SkyBattleScene(T,scene,camera,{fxBatch,fxMaterial,glow,wakeTex,bases,software});
+   if(battle)battle.begin(state,clock);
+   all.push(...(state.front.patrols||[]));
+  }else battle?.hide();
   recognitionGlow.opacity=.52+.38*Math.pow(Math.max(0,Math.cos(clock*4.8)),8);
   for(const e of all) {
    if(e.dead||e.hp<=0)continue;
+   if(battle?.batchContact(e))continue;
    const key=e.id+':'+e.type;seen.add(key);
    let slot=contacts.get(key);
    if(!slot){
@@ -1909,7 +1917,7 @@ function SkyScene(canvas) {
     slot={g,copy,wake:null,cameraHull,toLocal:new T.Matrix4(),inverseScale,worldRadius:(cameraHull?.radius||0)*Math.max(copy.scale.x,copy.scale.y,copy.scale.z)};
     contacts.set(key,slot);
     if(['flagship','transport','convoy'].includes(e.type)){
-     const wv=obj(g,new T.PlaneGeometry(1,1),wakeMat);wv.rotation.x=-Math.PI/2;
+     const wv=obj(g,contactWake,wakeMat);wv.rotation.x=-Math.PI/2;
      const k=e.type==='flagship'?1.7:e.type==='convoy'?1.5:1;wv.position.set(0,-.30,11*k+17*k);wv.scale.set(20*k,39*k,1);slot.wake=wv;
     }
    }
@@ -2073,12 +2081,12 @@ function SkyScene(canvas) {
   hemi.intensity=storm?.67:day?.89:.57;sun.intensity=storm?1.9-1.37*blend:day?2.47:2.72;
   sun.color.setHex(storm?0xb7cfef:day?0xfff1db:0xffdcad);
   courseWorld.update(state);
-  archipelago.update(clock);
+  archipelago.update(clock);battle?.draw();
   camera.updateMatrixWorld();airframeShadow?.update(dt);renderer.clear();renderer.render(scene,camera);
   if(cockpitView&&!state.cockpitOverlayReady){cockpit.paint(p,clock);renderer.clearDepth();renderer.render(cockpit.scene,cockpit.camera);}
   formerMode=state.mode;formerCamera=viewKey;formerPlayer=p;formerPhase=cameraPhase;cameraInit=true;endFrame=moving;
  };
- this.dispose=()=>{courseWorld.dispose();airframeShadow?.dispose();radiance?.dispose();sky.dispose();overcast.dispose();sea.uniforms.outerShelf.value.dispose();renderer.dispose();};
+ this.dispose=()=>{battle?.dispose();contactWake.dispose();courseWorld.dispose();airframeShadow?.dispose();radiance?.dispose();sky.dispose();overcast.dispose();sea.uniforms.outerShelf.value.dispose();renderer.dispose();};
 }
 SkyScene.groundHeight=groundHeight;
 window.SkyScene=SkyScene;

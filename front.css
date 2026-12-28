@@ -1,0 +1,60 @@
+/* The continuous operation is separate from the three linked sorties. */
+#commandPanel.cmd-front .cmd-assist{margin-left:12px;padding:5px 12px;background:#fbb767;color:#132934;font-weight:700;font-size:12px;line-height:1.5;border-radius:2px;border:0;cursor:pointer}
+#commandPanel.cmd-front .cmd-assist:disabled{background:#314759;color:#ccdee4}
+#menu #frontEntry{
+  display:flex;align-items:center;gap:12px;width:100%;max-width:438px;min-height:52px;
+  padding:10px 17px;margin:0 0 10px;letter-spacing:.06em;color:#0d2230;cursor:pointer;
+  border-radius:3px;border:1px solid #ffce91;text-align:left;
+  background:linear-gradient(108deg,#ffba61,#ffb358 57%,#f29942);
+  box-shadow:0 5px 22px #ed8d2a1a;
+}
+#frontEntry b{font-size:1.1rem;white-space:nowrap}
+#frontEntry span{margin-left:auto;font:600 .8rem var(--mono);letter-spacing:0}
+#frontEntry em{font-size:1.15rem;font-weight:700;font-style:normal}
+#menu #frontEntry:hover,#menu #frontEntry:focus-visible{background:#ffcb83;box-shadow:0 0 0 2px #ffda9c66}
+#menu .choices{max-width:438px}
+#menu .choices #launch{color:#fff1d5;background:#143044c4;border-color:#e9bc77;box-shadow:none}
+#menu .choices #launch:hover{background:#355467}
+#menu .choices>button{flex:1}
+#menu .premise{margin-bottom:16px}
+#overlay[data-panel=front] #dialog{width:min(760px,93vw)}
+.front-lead{display:flex;gap:16px;align-items:center;border-block:1px solid var(--line);padding:12px 0;margin-bottom:22px}
+.front-lead b,.front-plan b,.front-continue{color:#ffc47b}
+.front-lead span{color:#deefed}
+.front-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.front-plan p{font-size:.91rem;line-height:1.78;color:#bdd1d5;margin:.6em 0}
+.front-results{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.front-results span{display:grid;gap:5px;flex:1;white-space:nowrap}
+.front-results small{color:#8fb1bf}
+.front-results b{font:.88rem var(--mono);color:#ffcd8d}
+@media(max-width:1040px){
+  #menu .choices #launch,#menu .choices button{padding-inline:10px}
+}
+@media(max-width:700px){
+  #menu #frontEntry{gap:7px;font-size:.78rem;min-height:43px;padding:8px 10px}
+  #frontEntry span{font-size:.7rem}#frontEntry b{font-size:.94rem}
+  #menu .choices #launch,#menu .choices button{padding-inline:5px}
+  .front-lead,.front-plan{display:block}
+  .front-lead span{display:block;margin-top:6px}
+  .front-plan p,.front-lead,.front-continue{font-size:.8rem}
+  .front-plan p{margin:.33em 0 .88em}
+}
+@media(max-height:740px) and (min-width:701px){
+  #menu h1{font-size:clamp(46px,10.4vh,75px);margin-bottom:14px}
+  #menu .cover-content{padding:10px 0}
+  #menu .premise{line-height:1.54;margin-bottom:12px}
+  #menu #frontEntry{min-height:42px;padding:7px 12px}
+}
+@media(max-height:500px){
+  #menu #frontEntry{min-height:32px;margin-bottom:6px;padding:4px 12px}
+  #menu .cover-content{padding:4px 0}
+  #menu h1{margin:0 0 5px;font-size:38px}
+  #menu .eyebrow{margin-bottom:6px}
+  #menu #frontEntry b{font-size:.87rem}
+  #menu .sortie-options{margin-top:5px}
+  #menu .premise{display:none}
+  #overlay[data-panel=front] #dialog{padding:14px 22px}
+  #overlay[data-panel=front] h2{font-size:24px;margin:6px 0}
+  .front-lead,.front-plan,.front-plan p{font-size:.76rem;margin-bottom:6px;line-height:1.5}
+  .front-lead{padding:6px 0}
+}
